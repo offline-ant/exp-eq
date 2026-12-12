@@ -1,0 +1,13 @@
+[package]
+name = "exp-eq"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+num-bigint = "0.4.8"
+
+[profile.release]
+overflow-checks = true

@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exponential solver · exp-eq</title>
+<meta name="description" content="Compare real constants, find exact differences and test algebraic independence in your browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23155445'/%3E%3Cpath d='M5 24Q22 24 26 5' stroke='white' stroke-width='2' fill='none'/%3E%3Ccircle cx='21' cy='17' r='3' fill='%23ffac65'/%3E%3C/svg%3E">
+<style>
+:root {
+  --ink:#192f2b; --muted:#52645e; --green:#12604d; --line:#d6deda;
+  --soft:#eef5ef;
+  --mono:ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  --serif:Georgia,"Times New Roman",serif;
+  font:16px/1.5 system-ui,sans-serif; color:var(--ink); background:#f7f7f2;
+}
+* {box-sizing:border-box}
+[hidden] {display:none!important}
+body,h1,h2,p {margin:0}
+body {max-width:928px; margin:auto; padding:24px clamp(12px,4vw,36px)}
+button,input {font:inherit; color:inherit}
+button {cursor:pointer; background:none; padding:0 10px; min-height:44px; border:0; border-radius:7px; font-size:14px; font-weight:600; display:inline-flex; align-items:center; justify-content:center; gap:7px}
+button:hover {color:var(--green); background:var(--soft)}
+:focus-visible {outline:3px solid #309572; outline-offset:2px}
+svg {display:block}
+.icon {width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; flex:none}
+header,.result-head,.metrics,.modal-title {display:flex; align-items:center; justify-content:space-between; gap:8px}
+header {margin-bottom:14px; flex-wrap:wrap}
+h1 {display:flex; align-items:center; gap:10px; font:normal clamp(27px,4vw,34px)/1.1 var(--serif); letter-spacing:-.03em}
+header nav {display:flex; gap:4px}
+header nav,#guide {color:var(--muted)}
+main {--inset:clamp(14px,3vw,24px); background:white; border:1px solid var(--line); border-radius:14px; box-shadow:0 3px 12px #192f2b0a}
+.modes {display:flex; gap:4px; padding:7px var(--inset); border-bottom:1px solid var(--line)}
+.modes button {color:var(--muted); padding-inline:13px}
+.modes button[aria-pressed=true] {background:#e2eee7; color:#104d3f}
+form {display:grid; grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr) auto; gap:10px; align-items:end; padding:18px var(--inset)}
+#tuple-label {grid-column:1/4}
+label {display:block; font-size:14px; font-weight:600}
+input {display:block; width:100%; margin-top:5px; border:1px solid #aebfb7; border-radius:7px; padding:0 11px; font:16px var(--mono); height:46px}
+input:focus {border-color:var(--green)}
+#swap {height:46px; color:var(--muted)}
+#swap .icon {width:20px; height:20px}
+#run {height:46px; background:var(--green); color:white; font-size:16px; min-width:106px; padding-inline:15px}
+#run:hover:not(:disabled) {background:#0b4b3b}
+#run:active:not(:disabled) {transform:translateY(1px)}
+#run:disabled {opacity:.72; cursor:default}
+.result {position:relative; border-block:1px solid var(--line); background:#f1f7f2; padding:6px var(--inset) 12px}
+.result[data-state=error] {background:#fff6ee; color:#85361d}
+.result-head {min-height:44px; color:var(--green)}
+[data-state=error] .result-head {color:inherit}
+[data-state=ready] .result-head {color:var(--muted)}
+#status {display:flex; align-items:center; gap:7px; font-size:14px; font-weight:650}
+#copy {margin-right:-10px}
+#display {font:clamp(24px,4vw,32px) var(--serif); overflow:auto; min-width:0; min-height:44px; padding:3px 0 7px; display:flex; align-items:center; justify-content:safe center}
+#display math {font-size:1.1em; flex:none}
+#display .answer {color:var(--green); font-weight:bold}
+#display .text,.reason {font:14px/1.55 system-ui,sans-serif; overflow-wrap:anywhere; max-width:76ch}
+#display .text {width:100%}
+#display code {font:16px var(--mono); white-space:pre}
+#why {color:var(--green)}
+#why summary {width:fit-content; padding:11px 6px; margin-left:-6px; min-height:44px; border-radius:6px; cursor:pointer; font-size:14px; font-weight:650}
+#why summary:hover {background:#e2eee7}
+.reason {white-space:pre-line; color:inherit}
+#why .reason {color:var(--ink); padding-bottom:2px}
+#progress {position:absolute; bottom:0; width:100%; height:3px; left:0; background:#cee5da; overflow:hidden}
+#progress:after {content:""; display:block; height:100%; width:30%; background:var(--green); animation:running 1.7s ease-in-out infinite alternate}
+@keyframes running {from{transform:translateX(0)}to{transform:translateX(235%)}}
+@media (prefers-reduced-motion:reduce) {#progress:after {animation:none; width:100%}}
+.metrics {color:var(--muted); padding:0 var(--inset); border-bottom:1px solid var(--line); font:13px var(--mono)}
+#stats {display:flex; flex-wrap:wrap; gap:4px 16px}
+#stop {margin:0 -10px 0 auto; color:#85361d}
+#stop:hover {background:#fff6ee}
+.examples {display:flex; align-items:center; flex-wrap:wrap; gap:6px; padding:12px var(--inset) 14px}
+.examples h2 {flex-basis:100%; font-size:14px; font-weight:600; color:var(--muted)}
+.examples button {font-size:13px; border:1px solid var(--line); padding-inline:11px}
+.examples button:hover {border-color:#81ab99}
+dialog {width:min(510px,92vw); max-height:85dvh; color:inherit; border:1px solid var(--line); border-radius:14px; padding:clamp(16px,5vw,24px); box-shadow:0 10px 40px #0e292424}
+dialog::backdrop {background:#0e29244d}
+.modal-title h2 {font:normal 28px var(--serif); letter-spacing:-.03em}
+dialog p {margin-top:12px; font-size:15px; color:var(--muted)}
+dialog code {font:14px/1.7 var(--mono); color:var(--green); overflow-wrap:anywhere}
+.close {width:44px}
+@media (max-width:640px) {
+  body {padding-top:12px}
+  header {gap:2px; margin-bottom:8px}
+  h1 {gap:7px; font-size:clamp(20px,6.2vw,28px)}
+  h1 svg {width:27px; height:27px}
+  #about {font-size:13px; padding-inline:5px}
+  #about .icon {display:none}
+  form {grid-template-columns:minmax(0,1fr) 44px; gap:12px 8px; padding-block:14px}
+  #tuple-label,.actions {grid-column:1/-1}
+  .actions {display:flex; gap:8px}
+  #run {flex:1}
+  #swap {grid-area:1/2/3/3; align-self:center; margin-top:22px; transform:rotate(90deg)}
+}
+@media (max-width:420px) {
+  .modes {padding-inline:7px}
+  .modes button {flex:1 0 auto; font-size:13px; padding-inline:4px}
+  .modes .icon {display:none}
+  .examples {display:grid; grid-template-columns:repeat(2,minmax(0,1fr))}
+  .examples h2 {grid-column:1/-1}
+  .examples button {font-size:12px; padding-inline:6px}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20"/></symbol>
+  <symbol id="code" viewBox="0 0 24 24"><path d="M7 7L2 12L7 17M17 7L22 12L17 17M14 4L10 20"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12H20M14 6L20 12L14 18"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M7.5 12L11 15.5L17 9"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 7V8M12 11V17"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="M6 6L18 18M6 18L18 6"/></symbol>
+</defs></svg>
+<header>
+  <h1><svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#125a48"/><path d="M6 27Q25 27 29 6" stroke="white" stroke-width="2.3" fill="none" stroke-linecap="round"/><circle cx="23.5" cy="18.5" r="3.4" fill="#ffb265" stroke="#125a48" stroke-width="1"/></svg>Exponential solver</h1>
+  <nav aria-label="Help">
+    <button id="guide" type="button"><svg class="icon" aria-hidden="true"><use href="#code"/></svg>TeX syntax</button>
+    <button id="about"><svg class="icon" aria-hidden="true"><use href="#book"/></svg>How it works</button>
+  </nav>
+</header>
+<main>
+  <div class="modes" role="group" aria-label="Calculation">
+    <button id="difference" aria-pressed="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20"/></svg>Difference</button>
+    <button id="equality" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9H20M4 15H20"/></svg>Equality</button>
+    <button id="independence" aria-pressed="false">Independence</button>
+  </div>
+  <form autocomplete="off">
+    <label>Expression A<input id="a" required spellcheck="false" autocapitalize="off" value="e^{1+\ln(3)}"></label>
+    <button type="button" title="Swap expressions" aria-label="Swap expressions" id="swap"><svg class="icon" viewBox="0 0 24 24"><path d="M3 8H21L16 3M21 16H3L8 21"/></svg></button>
+    <label>Expression B<input id="b" required spellcheck="false" autocapitalize="off" value="e^{1+\ln(2)}"></label>
+    <label id="tuple-label" hidden>Expressions, separated by commas<input id="tuple" required disabled spellcheck="false" autocapitalize="off"></label>
+    <div class="actions">
+      <button id="run" type="submit"><span>Solve</span><svg class="icon"><use href="#arrow"/></svg></button>
+    </div>
+  </form>
+  <section class="result" aria-label="Result" aria-live="polite">
+    <div class="result-head">
+      <div id="status"><svg class="icon" aria-hidden="true"><use href="#info"/></svg><span>Ready</span></div>
+      <button id="copy" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M15 5V4Q15 3 13 3H5Q3 3 3 5V13Q3 15 5 15H6"/></svg><span>Copy TeX</span></button>
+    </div>
+    <div id="display"><noscript>Enable JavaScript to run the solver.</noscript></div>
+    <details id="why" hidden><summary>Why?</summary><p class="reason"></p></details>
+    <p id="reason" class="reason" hidden></p>
+    <div id="progress" hidden></div>
+  </section>
+  <div class="metrics" hidden><div id="stats"></div><button id="stop" hidden>Stop</button></div>
+  <section class="examples"><h2>Load an example</h2></section>
+</main>
+<dialog id="help" aria-labelledby="help-title">
+  <div class="modal-title"><h2 id="help-title">How it works</h2><button class="close" aria-label="Close"><svg class="icon"><use href="#close"/></svg></button></div>
+  <p><strong>Difference</strong> tries expressions C, smallest first, until it proves A = B + C. Each digit, e and operator counts once.</p>
+  <p><strong>Equality</strong> proves A ≠ B when numerical bounds separate. Overlap proves nothing, so it searches for an exact identity.</p>
+  <p>Each round increases precision and the range of integer relations. A step refines bounds or tests a relation or candidate. Some searches can run indefinitely in practice or exhaust browser memory.</p>
+  <p><strong>Independence</strong> tests whether any nonzero polynomial with rational coefficients vanishes on your list. For one number, independence means transcendence. Full Jacobian rank proves independence. “Not proved” means the method does not cover the input.</p>
+  <p>Independence uses Schanuel’s bound (<code>OAI.NumberTheory.Transcendence.schanuel</code>). Equality and difference need it only for eventual termination.</p>
+</dialog>
+<dialog id="syntax" aria-labelledby="syntax-title">
+  <div class="modal-title"><h2 id="syntax-title">TeX syntax</h2><button class="close" aria-label="Close"><svg class="icon"><use href="#close"/></svg></button></div>
+  <p>Enter constants without <code>$</code> signs, variables or an equals sign. Use integers or fractions rather than decimals.</p>
+  <p><strong>Independence</strong> takes one constant or a list like <code>e, \ln(2)</code>. Use positive rational log arguments and power bases, or exponentials such as <code>e^e</code>. Some roots and dependent powers are unsupported.</p>
+  <p><strong>Arithmetic</strong><br><code>1 + 2</code> · <code>3 - e</code> · <code>2 * e</code> · <code>1/2</code> · <code>\frac{1}{2}</code></p>
+  <p><strong>Powers and roots</strong><br><code>e^{1+2}</code> · <code>\exp(3)</code> · <code>2^{\sqrt{2}}</code><br>Bases and radicands must be strictly positive, even for integer powers.</p>
+  <p><strong>Logarithms</strong><br><code>\ln(3)</code> · <code>\log(3)</code> · <code>\log_{2}(8)</code><br>Logarithms are natural unless a base is given. Arguments and bases must be positive, and the base cannot be one.</p>
+</dialog>
+<script type="application/octet-stream" id="wasm">
+WASM
+</script>
+<script>
+'use strict';
+// Keep even parsing off the UI thread. Terminating this worker cancels any step.
+function solveWorker() {
+  let wasm, timer, steps = 0, elapsed = 0;
+  const read = (ptr, len) => new TextDecoder().decode(new Uint8Array(wasm.memory.buffer, ptr, len));
+  function batch() {
+    const start = performance.now();
+    let status;
+    do {
+      status = wasm.step();
+      steps++;
+    } while (!status && performance.now() - start < 60);
+    elapsed += performance.now() - start;
+    const answer = status === 4 ? read(wasm.answer(), wasm.answer_len()) : null;
+    postMessage({ status, steps, round: wasm.round(), elapsed, answer });
+    if (!status) timer = setTimeout(batch, 0);
+  }
+  onmessage = ({ data }) => {
+    if (data === 'pause') return clearTimeout(timer);
+    if (data === 'resume') return batch();
+    const bytes = Uint8Array.from(atob(data.module), c => c.charCodeAt(0));
+    wasm = new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports;
+    const text = new TextEncoder().encode(data.input);
+    const ptr = wasm.input(text.length);
+    new Uint8Array(wasm.memory.buffer, ptr, text.length).set(text);
+    if (data.mode === 'independence') {
+      const len = wasm.independence();
+      const text = read(wasm.text(), Math.abs(len));
+      postMessage(len < 0 ? {error: text} : {report: text});
+      return;
+    }
+    const len = data.mode === 'difference' ? wasm.start_difference() : wasm.start();
+    if (len) postMessage({ error: read(wasm.text(), len) });
+    else batch();
+  };
+}
+
+const $ = selector => document.querySelector(selector);
+const a = $('#a'), b = $('#b'), tuple = $('#tuple'), display = $('#display');
+const workerURL = URL.createObjectURL(new Blob([`(${solveWorker})();`], { type: 'text/javascript' }));
+let mode, worker = null, paused = false, copiedText = '';
+
+// Presentation only. Rust parses and evaluates the original, unmodified TeX.
+function math(tag, ...children) {
+  const node = document.createElementNS('http://www.w3.org/1998/Math/MathML', tag);
+  node.append(...children);
+  return node;
+}
+function typeset(tex) {
+  const tokens = tex.replace(/\\(left|right|,)/g, '').match(/\\[a-z]+|\d+|\S/g) || [];
+  let i = 0;
+  function atom(group) {
+    const t = tokens[i++];
+    if (t === '{' && group) return row('}');
+    if (t === '(' || t === '{') return math('mrow', math('mo', '('), row(t === '(' ? ')' : '}'), math('mo', ')'));
+    if (t === '\\sqrt') return math('msqrt', atom(true));
+    if (t === '\\frac') return math('mfrac', atom(true), atom(true));
+    if (['\\ln','\\log','\\exp'].includes(t)) return math('mi', t.slice(1));
+    if (t === 'e') return math('mi', t);
+    if (/^\d+$/.test(t)) return math('mn', t);
+    const op = {'\\cdot':'·', '\\times':'×', '*':'·', ',':',', '-':'−', '+':'+', '/':'/'}[t];
+    if (!op) throw Error();
+    return math('mo', op);
+  }
+  function power(group = false) {
+    let x = atom(group);
+    if (tokens[i] === '_') { i++; x = math('msub', x, atom(true)); }
+    if (tokens[i] === '^') {
+      i++;
+      if (['-', '\\ln', '\\log', '\\exp'].includes(tokens[i])) throw Error();
+      x = math('msup', x, power(true));
+    }
+    return x;
+  }
+  function row(end) {
+    const items = [];
+    while (i < tokens.length && tokens[i] !== end) items.push(power());
+    if (end && tokens[i++] !== end) throw Error();
+    return math('mrow', ...items);
+  }
+  return row();
+}
+function formula(status, answer) {
+  const left = a.value.trim() || 'A', right = b.value.trim() || 'B';
+  const relation = status === 1 ? '=' : status === 2 ? '≠' : '≟';
+  const text = mode === 'independence' ? tuple.value : mode === 'difference' ? `${left} - (${right}) = ${answer ?? '?'}` : `${left} ${relation} ${right}`;
+  try {
+    const expression = math('math', typeset(mode === 'independence' ? text : left));
+    expression.setAttribute('display', 'block');
+    if (mode === 'difference') {
+      const result = answer ? typeset(answer) : math('mo', '?');
+      result.classList.add('answer');
+      const grouped = /[+-]/.test(right.replace(/\{[^{}]*\}|\([^()]*\)/g, ''));
+      expression.append(math('mo', '−'), typeset(grouped ? `(${right})` : right), math('mo', '='), result);
+    } else if (mode === 'equality') {
+      expression.append(math('mo', relation), typeset(right));
+    }
+    display.replaceChildren(expression);
+    fitFormula();
+  } catch {
+    const code = document.createElement('code');
+    code.textContent = text;
+    display.replaceChildren(code);
+  }
+  display.scrollLeft = mode === 'difference' && answer ? display.scrollWidth : 0;
+}
+function fitFormula() {
+  const expression = display.querySelector('math');
+  if (!expression) return;
+  expression.style.fontSize = '';
+  if (expression.scrollWidth > display.clientWidth) {
+    const size = parseFloat(getComputedStyle(expression).fontSize);
+    expression.style.fontSize = `${Math.max(19, Math.floor(size * display.clientWidth / expression.scrollWidth))}px`;
+  }
+}
+window.addEventListener('resize', fitFormula);
+function state(kind, title, message) {
+  $('.result').dataset.state = kind;
+  $('#status span').textContent = title;
+  $('#status use').setAttribute('href', kind === 'solved' ? '#check' : '#info');
+  $('#progress').hidden = kind !== 'running';
+  $('.metrics').hidden = $('#stop').hidden = !worker;
+  $('#run').disabled = !!worker && mode === 'independence';
+  $('#run span').textContent = $('#run').disabled ? 'Checking…' : worker ? paused ? 'Resume' : 'Pause' : 'Solve';
+  $('#run svg').toggleAttribute('hidden', !!worker);
+  $('#copy').hidden = kind !== 'solved' || mode !== 'difference';
+  $('#why').open = false;
+  $('#why').hidden = $('#reason').hidden = true;
+  $('#copy span').textContent = 'Copy TeX';
+  if (message) {
+    const span = document.createElement('span');
+    span.className = 'text';
+    span.textContent = message;
+    display.replaceChildren(span);
+  }
+}
+function cancel() {
+  worker?.terminate();
+  worker = null;
+  paused = false;
+}
+function edit() {
+  cancel();
+  $('#stats').replaceChildren();
+  state('ready', 'Ready');
+  formula();
+}
+function select(next) {
+  const list = next === 'independence';
+  if (!mode || list !== (mode === 'independence')) examples(list);
+  mode = next;
+  for (const button of document.querySelectorAll('.modes button')) {
+    button.setAttribute('aria-pressed', button.id === mode);
+  }
+  for (const field of [a, b, tuple]) {
+    field.disabled = field.parentElement.hidden = (field === tuple) !== list;
+  }
+  $('#swap').hidden = list;
+  edit();
+}
+function run() {
+  edit();
+  function failed(reason) {
+    cancel();
+    state('error', 'Search failed', reason);
+  }
+  try {
+    const job = worker = new Worker(workerURL);
+    job.onerror = () => {
+      if (worker === job) failed('No result. The solver could not run or exhausted browser resources.');
+    };
+    job.onmessage = ({ data }) => {
+      if (worker !== job) return;
+      if (data.error) {
+        cancel();
+        state('error', 'Invalid expression', data.error);
+        return;
+      }
+      if (data.report) {
+        cancel();
+        const [title, ...lines] = data.report.split('\n');
+        const unproved = ['Undefined', 'Not proved'].includes(title);
+        state(unproved ? 'error' : 'solved', title);
+        if (lines.length) {
+          $(unproved ? '#reason' : '#why p').textContent = lines.join('\n');
+          $(unproved ? '#reason' : '#why').hidden = false;
+        }
+        return;
+      }
+      const { status, steps, round, elapsed, answer } = data;
+      const duration = elapsed < 1000 ? `${elapsed.toFixed(1)} ms` : `${(elapsed / 1000).toFixed(1)} s`;
+      $('#stats').replaceChildren(...[`Round ${round}`, `${steps.toLocaleString()} ${steps === 1 ? 'step' : 'steps'}`, duration].map(t => {
+        const span = document.createElement('span');
+        span.textContent = t;
+        return span;
+      }));
+      if (!status) return;
+      cancel();
+      if (status === 3) {
+        state('error', 'Undefined', 'Check for division by zero or a nonpositive argument to a logarithm, power or root.');
+        return;
+      }
+      copiedText = answer;
+      state('solved', ['','Equal','Not equal','','Exact difference'][status]);
+      formula(status, answer);
+    };
+    const input = mode === 'independence' ? tuple.value : `${a.value} = ${b.value}`;
+    job.postMessage({ module: $('#wasm').textContent, mode, input });
+    state('running', mode === 'independence' ? 'Checking rank…' : 'Searching…');
+  } catch (error) { failed(error.message); }
+}
+$('form').onsubmit = event => {
+  event.preventDefault();
+  if (!worker) return run();
+  paused = !paused;
+  worker.postMessage(paused ? 'pause' : 'resume');
+  state(paused ? 'paused' : 'running', paused ? 'Paused' : 'Searching…');
+};
+$('#stop').onclick = () => { cancel(); state('ready', 'Stopped'); };
+$('#swap').onclick = () => { [a.value, b.value] = [b.value, a.value]; edit(); };
+a.oninput = b.oninput = tuple.oninput = edit;
+for (const button of document.querySelectorAll('.modes button')) {
+  button.onclick = () => { if (mode !== button.id) select(button.id); };
+}
+$('#about').onclick = () => $('#help').showModal();
+const phone = matchMedia('(max-width:640px)');
+function placeGuide() {
+  $(phone.matches ? '.actions' : 'header nav').prepend($('#guide'));
+}
+phone.onchange = placeGuide;
+placeGuide();
+$('#guide').onclick = () => $('#syntax').showModal();
+for (const dialog of document.querySelectorAll('dialog')) {
+  dialog.querySelector('.close').onclick = () => dialog.close();
+}
+$('#copy').onclick = async () => {
+  const text = copiedText;
+  try {
+    await navigator.clipboard.writeText(text);
+    if (text === copiedText) $('#copy span').textContent = 'Copied';
+  } catch { prompt('Copy this TeX expression:', text); }
+};
+const x = String.raw`2^{\log_3(2)}`, y = String.raw`3^{\log_2(3)}`;
+const tuples = [
+  ['Four constants', String.raw`${x}, ${y}, \ln(2), \ln(3)`],
+  ['Their difference', `${x}-${y}`],
+  ['Power tower', 'e, e^e, e^{e^e}'],
+  ['Sum and product', String.raw`e+\ln(2), e\ln(2)`],
+  ['Hidden relation', String.raw`\ln(12), \ln(18), \ln(72)`],
+];
+tuple.value = tuples[0][1];
+const comparisons = [
+  ['Hidden logarithm', 'difference', String.raw`\ln(304278004998+215157040700\sqrt{2})`, String.raw`3\ln(3363+2378\sqrt{2})`],
+  ['Hidden integer', 'difference', String.raw`(99+70\sqrt{2})^{\log_{1+\sqrt{2}}(7)}`, '117648'],
+  ['Hidden fraction', 'difference', String.raw`\log_{19601+13860\sqrt{2}}(22619537+15994428\sqrt{2})`, '0'],
+  ['Euler’s conjecture', 'equality', '95800^4+217519^4+414560^4', '422481^4'],
+  ['Fermat number', 'difference', '2^{32}', '641*6700417'],
+];
+function examples(list) {
+  const container = $('.examples');
+  for (const button of container.querySelectorAll('button')) button.remove();
+  for (const [label, ...args] of list ? tuples : comparisons) {
+    const button = document.createElement('button');
+    button.textContent = label;
+    button.onclick = () => {
+      if (list) { tuple.value = args[0]; edit(); }
+      else { a.value = args[1]; b.value = args[2]; select(args[0]); }
+    };
+    container.append(button);
+  }
+}
+select('difference');
+
+// Follow the site's activity policy only when served on roelof.solar.
+if (location.hostname === 'roelof.solar') {
+  const script = document.createElement('script');
+  script.src = '/assets/activity-ping.js';
+  document.head.append(script);
+}
+</script>
+</body>
+</html>
