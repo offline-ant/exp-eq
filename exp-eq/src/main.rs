@@ -1,4 +1,4 @@
-use exp_eq::{Solver, Status, independence};
+use exp_eq::{Solver, Status, difference, independence};
 use std::io::IsTerminal;
 
 fn invalid<T>(message: String) -> T {
@@ -18,12 +18,12 @@ fn main() {
         println!("{result}");
         return;
     }
-    let mut solver = if first == "--difference" {
-        Solver::difference(&args.next().unwrap_or_default())
-    } else {
-        Solver::new(&first)
+    if first == "--difference" {
+        let answer = difference(&args.next().unwrap_or_default()).unwrap_or_else(invalid);
+        println!("{answer}");
+        return;
     }
-    .unwrap_or_else(invalid);
+    let mut solver = Solver::new(&first).unwrap_or_else(invalid);
     let interactive = std::io::stderr().is_terminal();
     let mut steps = 0u64;
     loop {
@@ -36,11 +36,7 @@ fn main() {
             if interactive {
                 eprintln!();
             }
-            if let Some(answer) = solver.answer() {
-                println!("{answer}");
-            } else {
-                println!("{status:?}");
-            }
+            println!("{status:?}");
             return;
         }
     }

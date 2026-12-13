@@ -1,25 +1,22 @@
-//! Exact equality of closed real expressions. `Solver::step` does no I/O.
+//! Exact comparison and algebraic structure of closed real expressions.
 mod algebra;
-mod difference;
-mod independence;
 mod interval;
+mod structure;
 mod tex;
 #[cfg(target_arch = "wasm32")]
 mod wasm;
 
 use algebra::{Fraction, Poly, Rule};
-pub use independence::{Independence, independence};
 use interval::Interval;
+pub use structure::{Independence, difference, equality, independence};
 use tex::{Equation, Instruction};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[repr(u8)]
 pub enum Status {
     Searching,
     Equal,
     Different,
     Undefined,
-    Found,
 }
 
 /// The i-th function application supplies a pair (x,y) with exp(x) = y.
@@ -31,32 +28,6 @@ struct Pair {
 }
 
 pub struct Solver {
-    check: Check,
-    difference: Option<difference::Difference>,
-}
-
-impl Solver {
-    pub fn new(equation: &str) -> Result<Self, String> {
-        Ok(Self {
-            check: Check::new(equation)?,
-            difference: None,
-        })
-    }
-
-    pub fn round(&self) -> usize {
-        self.check.round
-    }
-
-    /// Advance the current equality check. Work per step varies.
-    pub fn step(&mut self) -> Status {
-        match &mut self.difference {
-            Some(search) => search.step(&mut self.check),
-            None => self.check.step(),
-        }
-    }
-}
-
-struct Check {
     equation: Equation,
     status: Status,
     round: usize,
@@ -68,8 +39,8 @@ struct Check {
     target: Option<(Poly, Status)>,
 }
 
-impl Check {
-    fn new(equation: &str) -> Result<Self, String> {
+impl Solver {
+    pub fn new(equation: &str) -> Result<Self, String> {
         Ok(Self {
             equation: tex::parse(equation)?,
             status: Status::Searching,
@@ -83,24 +54,28 @@ impl Check {
         })
     }
 
-    fn step(&mut self) -> Status {
+    pub fn round(&self) -> usize {
+        self.round
+    }
+
+    pub fn step(&mut self) -> Status {
         if self.status == Status::Searching {
             if advance(&mut self.coefficients, self.round) {
                 self.try_relation();
             } else {
                 self.round += 1;
                 self.values.clear();
-                self.evaluate(0);
+                self.evaluate();
             }
         }
         self.status
     }
 
-    fn evaluate(&mut self, start: usize) {
+    fn evaluate(&mut self) {
         let bits = 32 + self.round * 4;
         self.target = None;
         let mut complete = true;
-        for op in &self.equation.program[start..] {
+        for op in &self.equation.program {
             match op {
                 Instruction::Nonzero(p) => {
                     if !p.eval(&self.values, bits).excludes_zero() {

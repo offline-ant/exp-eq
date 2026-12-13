@@ -12,12 +12,19 @@ pub struct Equation {
 }
 
 pub fn parse(input: &str) -> Result<Equation, String> {
-    let (program, goal) = compile(input, |p| {
+    let (program, difference) = difference(input)?;
+    Ok(Equation {
+        program,
+        goal: difference.num,
+    })
+}
+
+pub fn difference(input: &str) -> Result<(Vec<Instruction>, F), String> {
+    compile(input, |p| {
         let lhs = p.sum()?;
         p.expect("=")?;
-        Ok(lhs.add(&p.sum()?.neg()).num)
-    })?;
-    Ok(Equation { program, goal })
+        Ok(lhs.add(&p.sum()?.neg()))
+    })
 }
 
 pub fn tuple(input: &str) -> Result<(Vec<Instruction>, Vec<F>), String> {

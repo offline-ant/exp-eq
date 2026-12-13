@@ -33,13 +33,14 @@ fn exact_rank_instead_of_counting_generators() {
 }
 
 #[test]
-fn no_verdict_for_unhandled_extensions_or_domain_errors() {
-    for input in [r"\sqrt{2}", r"\ln(e+1)", r"2^{1/3}"] {
-        assert!(matches!(
-            independence(input),
-            Ok(Independence::NotProved(_))
-        ));
-    }
+fn algebraic_extensions_and_nested_logs() {
+    check(r"\sqrt{2}, 2^{1/3}", 0);
+    check(r"\ln(e+1), e", 2);
+    check(r"\ln(\ln(2)), \ln(2), \sqrt{\ln(2)}", 2);
+}
+
+#[test]
+fn domain_and_syntax_errors() {
     for input in [
         r"1/0",
         r"\log_1(7)",

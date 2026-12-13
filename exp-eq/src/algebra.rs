@@ -94,7 +94,11 @@ impl Poly {
 
     /// Reduce from the newest variable down. Each pass substitutes X^d = A/B
     /// and clears B (known nonzero); A and B use only earlier variables.
-    pub fn reduces_to_zero(mut self, rules: &[Option<Rule>]) -> bool {
+    pub fn reduces_to_zero(self, rules: &[Option<Rule>]) -> bool {
+        self.reduce(rules).is_zero()
+    }
+
+    pub fn reduce(mut self, rules: &[Option<Rule>]) -> Self {
         for (i, rule) in rules.iter().enumerate().rev() {
             let Some(Rule { degree, value }) = rule else {
                 continue;
@@ -118,7 +122,7 @@ impl Poly {
                 self = low.mul(&value.den).add(&high.mul(&value.num));
             }
         }
-        self.0.is_empty()
+        self
     }
 
     /// Enumerate integer polynomials. Digits 0 and 1 end a monomial with

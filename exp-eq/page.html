@@ -24,7 +24,7 @@ button:hover {color:var(--green); background:var(--soft)}
 :focus-visible {outline:3px solid #309572; outline-offset:2px}
 svg {display:block}
 .icon {width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; flex:none}
-header,.result-head,.metrics,.modal-title {display:flex; align-items:center; justify-content:space-between; gap:8px}
+header,.result-head,.modal-title {display:flex; align-items:center; justify-content:space-between; gap:8px}
 header {padding:20px var(--inset) 10px; flex-wrap:wrap}
 h1 {display:flex; align-items:center; gap:12px; font:normal clamp(27px,4vw,34px)/1.1 var(--serif); letter-spacing:-.03em}
 header nav {display:flex; gap:4px; margin-right:-10px}
@@ -45,9 +45,9 @@ textarea:focus {border-color:var(--green); outline:3px solid #0b765721; outline-
 #swap:hover {background:#dcece6}
 #swap .icon {width:20px; height:20px}
 #run {height:48px; background:var(--green); color:white; font-size:16px; min-width:118px; gap:12px; padding-inline:15px; box-shadow:0 2px 3px #0f42331a}
-#run:hover:not(:disabled) {background:#074c3e}
-#run:active:not(:disabled) {transform:translateY(1px)}
-#run:disabled {opacity:.72; cursor:default}
+#run:hover {background:#074c3e}
+#run:active {transform:translateY(1px)}
+#run.busy {background:#85361d}
 .result {position:relative; margin-inline:var(--inset); border-radius:10px; padding:6px 20px 14px; background-color:#eef6f2; background-image:radial-gradient(#15634815 .8px,transparent 1px); background-size:16px 16px}
 .result[data-state=solved] {background-color:#e4f4ec}
 .result[data-state=error] {background:#fff3e9; color:#85361d}
@@ -61,7 +61,7 @@ textarea:focus {border-color:var(--green); outline:3px solid #0b765721; outline-
 #display math {flex:none}
 #display .answer {color:var(--green); font-weight:bold}
 #display .text,.reason {font:14px/1.55 system-ui,sans-serif; overflow-wrap:anywhere; max-width:76ch}
-#display .text {width:100%}
+#display .text {width:100%; white-space:pre-wrap}
 #display code {font:16px var(--mono); white-space:pre-wrap; overflow-wrap:anywhere}
 #why {color:var(--green)}
 a {color:var(--green); text-underline-offset:3px}
@@ -74,10 +74,10 @@ a {color:var(--green); text-underline-offset:3px}
 #progress:after {content:""; display:block; height:100%; width:30%; background:var(--green); animation:running 1.7s ease-in-out infinite alternate}
 @keyframes running {from{transform:translateX(0)}to{transform:translateX(235%)}}
 @media (prefers-reduced-motion:reduce) {#progress:after {animation:none; width:100%}}
-.metrics {color:var(--muted); margin-inline:var(--inset); border-bottom:1px solid var(--line); font:13px var(--mono)}
-#stats {display:flex; flex-wrap:wrap; gap:4px 16px}
-#stop {margin:0 -10px 0 auto; color:#85361d}
-#stop:hover {background:#fff6ee}
+#details {margin-top:8px; border-top:1px solid #15634826; padding-top:10px; font-size:14px}
+#details p {overflow-wrap:anywhere; color:var(--muted)}
+#details .math {display:flex; flex-wrap:wrap; gap:4px 12px; align-items:center; font:clamp(16px,4.7vw,21px) var(--serif); margin:6px 0; overflow:auto}
+#details math {flex:none}
 .examples {display:flex; flex-wrap:wrap; gap:8px; padding:22px var(--inset)}
 .examples h2 {flex-basis:100%; font-size:14px; font-weight:600; color:var(--muted)}
 .examples button {font-size:13px; font-weight:500; border:1px solid var(--line); padding-inline:13px; background:white; min-height:38px}
@@ -141,7 +141,7 @@ dialog code {font:14px/1.7 var(--mono); color:var(--green); overflow-wrap:anywhe
     <button id="independence" aria-pressed="false">Independence</button>
   </div>
   <form autocomplete="off">
-    <label>Expression A<textarea rows="1" id="a" required spellcheck="false" autocapitalize="off">e^{1+\ln(3)}</textarea></label>
+    <label>Expression A<textarea rows="1" id="a" required spellcheck="false" autocapitalize="off">e^{1+\ln(3)}+\sqrt{2}</textarea></label>
     <button type="button" title="Swap expressions" aria-label="Swap expressions" id="swap"><svg class="icon" viewBox="0 0 24 24"><path d="M3 8H21L16 3M21 16H3L8 21"/></svg></button>
     <label>Expression B<textarea rows="1" id="b" required spellcheck="false" autocapitalize="off">e^{1+\ln(2)}</textarea></label>
     <label id="tuple-label" hidden>Expressions, separated by commas<textarea rows="1" id="tuple" required disabled spellcheck="false" autocapitalize="off"></textarea></label>
@@ -152,32 +152,32 @@ dialog code {font:14px/1.7 var(--mono); color:var(--green); overflow-wrap:anywhe
   <section class="result" aria-label="Result" aria-live="polite">
     <div class="result-head">
       <div id="status"><svg class="icon" aria-hidden="true"><use href="#info"/></svg><span>Preview</span></div>
-      <button id="copy" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M15 5V4Q15 3 13 3H5Q3 3 3 5V13Q3 15 5 15H6"/></svg><span>Copy TeX</span></button>
+      <button id="copy" title="Copy full result" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M15 5V4Q15 3 13 3H5Q3 3 3 5V13Q3 15 5 15H6"/></svg><span>Copy</span></button>
     </div>
     <div id="display"><noscript>Enable JavaScript to run the solver.</noscript></div>
+    <div id="details" hidden></div>
     <details id="why" hidden>
       <summary>Why?</summary>
       <p class="reason"></p>
     </details>
-    <p id="reason" class="reason" hidden></p>
     <div id="progress" hidden></div>
   </section>
-  <div class="metrics" hidden><div id="stats"></div><button id="stop" hidden>Stop</button></div>
   <section class="examples"><h2>Examples</h2></section>
 </main>
 <dialog id="help" aria-labelledby="help-title">
   <div class="modal-title"><h2 id="help-title">How it works</h2><button class="close" aria-label="Close"><svg class="icon"><use href="#close"/></svg></button></div>
-  <p><strong>Difference</strong> tries expressions C, smallest first, until it proves A = B + C. Each digit, e and operator counts once.</p>
-  <p><strong>Equality</strong> proves A ≠ B when numerical bounds separate. Overlap proves nothing, so it searches for an exact identity.</p>
-  <p>Each round increases precision and the range of integer relations. A step refines bounds or tests a relation or candidate. Some searches can run indefinitely in practice or exhaust browser memory.</p>
-  <p><strong>Independence</strong> tests whether any nonzero polynomial with rational coefficients vanishes on your list. For one number, independence means transcendence. Full Jacobian rank proves independence. “Not proved” means the method does not cover the input.</p>
-  <p>Independence uses Schanuel’s bound (<code>OAI.NumberTheory.Transcendence.schanuel</code>). Equality and difference need it only for eventual termination.</p>
+  <p><strong>Difference</strong> computes A − B. Dimension counts the fewest independent exponential arguments needed to describe the answer up to algebraic operations. Dimension zero means the answer is algebraic over the rationals.</p>
+  <p>Each basis pair gives an argument x and its exponential y. Degree is the degree of the minimal polynomial over the field generated by the displayed pairs. It can depend on the choice of basis.</p>
+  <p>For degree above one, the answer is a real root z of P. The signs of P′(z), P″(z) and so on, in order, identify that root uniquely.</p>
+  <p><strong>Equality</strong> tests whether A − B is exactly zero. A close numerical match never proves equality.</p>
+  <p><strong>Independence</strong> tests whether a nonzero polynomial with rational coefficients vanishes on the list. The transcendence degree counts how many entries can be algebraically independent. For one number, independence means transcendence.</p>
+  <p>All three calculations use Schanuel’s bound to build an exact field from the inputs. Large calculations can take a long time or exhaust memory. Stop cancels the calculation.</p>
   <p><a href="https://raw.githubusercontent.com/openai/math/main/preprints/Schanuels-conjecture-December-11-2026/paper.pdf#page=1" target="_blank" rel="noopener noreferrer">OpenAI, <cite>Schanuel’s conjecture</cite>, Theorem 1.1 (PDF)</a></p>
 </dialog>
 <dialog id="syntax" aria-labelledby="syntax-title">
   <div class="modal-title"><h2 id="syntax-title">TeX syntax</h2><button class="close" aria-label="Close"><svg class="icon"><use href="#close"/></svg></button></div>
   <p>Enter constants without <code>$</code> signs, variables or an equals sign. Use integers or fractions rather than decimals.</p>
-  <p><strong>Independence</strong> takes one constant or a list like <code>e, \ln(2)</code>. Use positive rational log arguments and power bases, or exponentials such as <code>e^e</code>. Some roots and dependent powers are unsupported.</p>
+  <p><strong>Independence</strong> takes one constant or a comma-separated list, such as <code>\ln(\ln(2)), \sqrt{2}</code>.</p>
   <p><strong>Arithmetic</strong><br><code>1 + 2</code> · <code>3 - e</code> · <code>2 * e</code> · <code>1/2</code> · <code>\frac{1}{2}</code></p>
   <p><strong>Powers and roots</strong><br><code>e^{1+2}</code> · <code>\exp(3)</code> · <code>2^{\sqrt{2}}</code><br>Bases and radicands must be strictly positive, even for integer powers.</p>
   <p><strong>Logarithms</strong><br><code>\ln(3)</code> · <code>\log(3)</code> · <code>\log_{2}(8)</code><br>Logarithms are natural unless a base is given. Arguments and bases must be positive, and the base cannot be one.</p>
@@ -187,46 +187,25 @@ WASM
 </script>
 <script>
 'use strict';
-// Keep even parsing off the UI thread. Terminating this worker cancels any step.
+// A fresh worker owns each calculation. Stop terminates it even inside Wasm.
 function solveWorker() {
-  let wasm, timer, steps = 0, elapsed = 0;
-  const read = (ptr, len) => new TextDecoder().decode(new Uint8Array(wasm.memory.buffer, ptr, len));
-  function batch() {
-    const start = performance.now();
-    let status;
-    do {
-      status = wasm.step();
-      steps++;
-    } while (!status && performance.now() - start < 60);
-    elapsed += performance.now() - start;
-    const answer = status === 4 ? read(wasm.answer(), wasm.answer_len()) : null;
-    postMessage({ status, steps, round: wasm.round(), elapsed, answer });
-    if (!status) timer = setTimeout(batch, 0);
-  }
   onmessage = ({ data }) => {
-    if (data === 'pause') return clearTimeout(timer);
-    if (data === 'resume') return batch();
     const bytes = Uint8Array.from(atob(data.module), c => c.charCodeAt(0));
-    wasm = new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports;
+    const wasm = new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports;
     const text = new TextEncoder().encode(data.input);
     const ptr = wasm.input(text.length);
     new Uint8Array(wasm.memory.buffer, ptr, text.length).set(text);
-    if (data.mode === 'independence') {
-      const len = wasm.independence();
-      const text = read(wasm.text(), Math.abs(len));
-      postMessage(len < 0 ? {error: text} : {report: text});
-      return;
-    }
-    const len = data.mode === 'difference' ? wasm.start_difference() : wasm.start();
-    if (len) postMessage({ error: read(wasm.text(), len) });
-    else batch();
+    const len = wasm[data.mode]();
+    const output = new Uint8Array(wasm.memory.buffer, wasm.text(), Math.abs(len));
+    postMessage({ report: new TextDecoder().decode(output), invalid: len < 0 });
   };
 }
 
 const $ = selector => document.querySelector(selector);
 const a = $('#a'), b = $('#b'), tuple = $('#tuple'), display = $('#display');
 const workerURL = URL.createObjectURL(new Blob([`(${solveWorker})();`], { type: 'text/javascript' }));
-let mode, worker = null, paused = false, copiedText = '';
+const details = $('#details');
+let mode, worker = null, copiedText = '';
 
 // Presentation only. Rust parses and evaluates the original, unmodified TeX.
 function math(tag, ...children) {
@@ -241,12 +220,16 @@ function typeset(tex) {
     const t = tokens[i++];
     if (t === '{' && group) return row('}');
     if (t === '(' || t === '{') return math('mrow', math('mo', '('), row(t === '(' ? ')' : '}'), math('mo', ')'));
-    if (t === '\\sqrt') return math('msqrt', atom(true));
+    if (t === '\\sqrt') {
+      if (tokens[i] !== '(') return math('msqrt', atom(true));
+      i++;
+      return math('msqrt', row(')'));
+    }
     if (t === '\\frac') return math('mfrac', atom(true), atom(true));
     if (['\\ln','\\log','\\exp'].includes(t)) return math('mi', t.slice(1));
-    if (t === 'e') return math('mi', t);
+    if (['e','x','y','z','P'].includes(t)) return math('mi', t);
     if (/^\d+$/.test(t)) return math('mn', t);
-    const op = {'\\cdot':'·', '\\times':'×', '*':'·', ',':',', '-':'−', '+':'+', '/':'/'}[t];
+    const op = {'\\cdot':'·', '\\times':'×', '*':'·', ',':',', '-':'−', '+':'+', '/':'/', '=':'='}[t];
     if (!op) throw Error();
     return math('mo', op);
   }
@@ -268,9 +251,13 @@ function typeset(tex) {
   }
   return row();
 }
+// Reports use ordinary notation, including indexed basis pairs x1, y1, …
+function expression(text) {
+  return typeset(text.replace(/(ln|exp|sqrt)\(/g, '\\$1(').replace(/([xy])(\d+)/g, '$1_$2'));
+}
 function formula(status, answer) {
   const left = a.value.trim() || 'A', right = b.value.trim() || 'B';
-  const relation = status === 1 ? '=' : status === 2 ? '≠' : '≟';
+  const relation = status === 'Equal' ? '=' : status === 'Not equal' ? '≠' : '≟';
   const text = mode === 'independence' ? tuple.value : mode === 'difference' ? `${left} - (${right}) = ${answer ?? '?'}` : `${left} ${relation} ${right}`;
   try {
     const first = math('math', typeset(mode === 'independence' ? text : left));
@@ -282,7 +269,7 @@ function formula(status, answer) {
       parts.push(math('math', op, operand));
     }
     if (mode === 'difference') {
-      const result = answer ? typeset(answer) : math('mo', '?');
+      const result = answer ? expression(answer) : math('mo', '?');
       result.classList.add('answer');
       const grouped = /[+-]/.test(right.replace(/\{[^{}]*\}|\([^()]*\)/g, ''));
       append('−', typeset(grouped ? `(${right})` : right));
@@ -304,6 +291,9 @@ function fit() {
   for (const field of fields) field.style.height = `${field.scrollHeight + 2}px`;
   display.style.fontSize = '';
   const parts = [...display.querySelectorAll('math')];
+  for (const part of details.querySelectorAll('math')) {
+    if (part.getBoundingClientRect().width > details.clientWidth) wrapSum(part);
+  }
   if (!parts.length) return;
   const widths = parts.map(m => m.getBoundingClientRect().width);
   const style = getComputedStyle(display);
@@ -339,14 +329,15 @@ function state(kind, title, message) {
   $('#status span').textContent = title;
   $('#status use').setAttribute('href', kind === 'solved' ? '#check' : '#info');
   $('#progress').hidden = kind !== 'running';
-  $('.metrics').hidden = $('#stop').hidden = !worker;
-  $('#run').disabled = !!worker && mode === 'independence';
-  $('#run span').textContent = $('#run').disabled ? 'Checking…' : worker ? paused ? 'Resume' : 'Pause' : 'Solve';
-  $('#run svg').toggleAttribute('hidden', !!worker);
+  $('#run span').textContent = worker ? 'Stop' : 'Solve';
+  $('#run').classList.toggle('busy', !!worker);
+  $('#run use').setAttribute('href', worker ? '#close' : '#arrow');
   $('#copy').hidden = kind !== 'solved' || mode !== 'difference';
   $('#why').open = false;
-  $('#why').hidden = $('#reason').hidden = true;
-  $('#copy span').textContent = 'Copy TeX';
+  $('#why').hidden = details.hidden = true;
+  details.replaceChildren();
+  $('#copy span').textContent = 'Copy';
+  copiedText = '';
   if (message) {
     const span = document.createElement('span');
     span.className = 'text';
@@ -357,7 +348,6 @@ function state(kind, title, message) {
 function cancel() {
   worker?.terminate();
   worker = null;
-  paused = false;
 }
 function edit() {
   cancel();
@@ -367,8 +357,8 @@ function edit() {
 }
 function select(next) {
   const list = next === 'independence';
-  if (!mode || list !== (mode === 'independence')) examples(list);
   mode = next;
+  examples();
   for (const button of document.querySelectorAll('.modes button')) {
     button.setAttribute('aria-pressed', button.id === mode);
   }
@@ -378,12 +368,57 @@ function select(next) {
   $('#swap').hidden = list;
   edit();
 }
+function detail(text, ...formulas) {
+  details.hidden = false;
+  if (text) {
+    const line = document.createElement('p');
+    line.textContent = text;
+    details.append(line);
+  }
+  if (formulas.length) {
+    const line = document.createElement('div');
+    line.className = 'math';
+    for (const f of formulas) {
+      try { line.append(math('math', expression(f))); }
+      catch { line.append(f); }
+    }
+    details.append(line);
+  }
+}
+function result(report) {
+  if (report === 'Undefined') {
+    state('error', 'Undefined', 'Check for division by zero, nonpositive arguments to logs, powers or roots, or a log base of one.');
+    return;
+  }
+  const [first, ...lines] = report.split('\n');
+  if (mode === 'equality') {
+    state('solved', first);
+    formula(first);
+  } else if (mode === 'independence') {
+    state('solved', first);
+    detail(lines[0]);
+    $('#why p').textContent = `The rank of the algebraic differentials gives the transcendence degree. ${lines[1]}`;
+    $('#why').hidden = false;
+  } else {
+    state('solved', 'Exact difference');
+    copiedText = report;
+    // The report starts with the dimension and one line per basis pair.
+    const n = Number(first.split(': ')[1]);
+    const [degree, value, polynomial, signs] = lines.slice(n);
+    const answer = value.slice('Difference: '.length);
+    detail(`Basis dimension: ${n}  ·  ${degree}`);
+    for (const pair of lines.slice(0, n)) detail(null, ...pair.split('; '));
+    if (polynomial) {
+      detail('Minimal polynomial · P(z) = 0', polynomial);
+      detail(`Derivative signs at z: ${signs.split(': ')[1]}`);
+    }
+    formula(null, answer === 'real root z' ? 'z' : answer);
+  }
+}
 function run() {
-  $('#stats').replaceChildren();
-  formula();
   function failed(reason) {
     cancel();
-    state('error', 'Search failed', reason);
+    state('error', 'Calculation failed', reason);
   }
   try {
     const job = worker = new Worker(workerURL);
@@ -392,42 +427,14 @@ function run() {
     };
     job.onmessage = ({ data }) => {
       if (worker !== job) return;
-      if (data.error) {
-        cancel();
-        state('error', 'Invalid expression', data.error);
-        return;
-      }
-      if (data.report) {
-        cancel();
-        const [title, ...lines] = data.report.split('\n');
-        const unproved = ['Undefined', 'Not proved'].includes(title);
-        state(unproved ? 'error' : 'solved', title);
-        if (lines.length) {
-          $(unproved ? '#reason' : '#why p').textContent = lines.join('\n');
-          $(unproved ? '#reason' : '#why').hidden = false;
-        }
-        return;
-      }
-      const { status, steps, round, elapsed, answer } = data;
-      const duration = elapsed < 1000 ? `${elapsed.toFixed(1)} ms` : `${(elapsed / 1000).toFixed(1)} s`;
-      $('#stats').replaceChildren(...[`Round ${round}`, `${steps.toLocaleString()} ${steps === 1 ? 'step' : 'steps'}`, duration].map(t => {
-        const span = document.createElement('span');
-        span.textContent = t;
-        return span;
-      }));
-      if (!status) return;
       cancel();
-      if (status === 3) {
-        state('error', 'Undefined', 'Check for division by zero or a nonpositive argument to a logarithm, power or root.');
-        return;
-      }
-      copiedText = answer;
-      state('solved', ['','Equal','Not equal','','Exact difference'][status]);
-      formula(status, answer);
+      if (data.invalid) return state('error', 'Invalid expression', data.report);
+      result(data.report);
     };
     const input = mode === 'independence' ? tuple.value : `${a.value} = ${b.value}`;
     job.postMessage({ module: $('#wasm').textContent, mode, input });
-    state('running', mode === 'independence' ? 'Checking rank…' : 'Searching…');
+    state('running', 'Solving…');
+    formula();
   } catch (error) { failed(error.message); }
 }
 $('form').onkeydown = event => {
@@ -439,12 +446,9 @@ $('form').onkeydown = event => {
 $('form').onsubmit = event => {
   event.preventDefault();
   if (!worker) return run();
-  if (mode === 'independence') return;
-  paused = !paused;
-  worker.postMessage(paused ? 'pause' : 'resume');
-  state(paused ? 'paused' : 'running', paused ? 'Paused' : 'Searching…');
+  cancel();
+  state('ready', 'Stopped');
 };
-$('#stop').onclick = () => { cancel(); state('ready', 'Stopped'); };
 $('#swap').onclick = () => { [a.value, b.value] = [b.value, a.value]; edit(); };
 a.oninput = b.oninput = tuple.oninput = edit;
 for (const button of document.querySelectorAll('.modes button')) {
@@ -467,33 +471,43 @@ $('#copy').onclick = async () => {
   try {
     await navigator.clipboard.writeText(text);
     if (text === copiedText) $('#copy span').textContent = 'Copied';
-  } catch { prompt('Copy this TeX expression:', text); }
+  } catch { prompt('Copy this result:', text.replaceAll('\n', '; ')); }
 };
 const x = String.raw`2^{\log_3(2)}`, y = String.raw`3^{\log_2(3)}`;
-const tuples = [
-  ['Four constants', String.raw`${x}, ${y}, \ln(2), \ln(3)`],
-  ['Their difference', `${x}-${y}`],
-  ['Power tower', 'e, e^e, e^{e^e}'],
-  ['Sum and product', String.raw`e+\ln(2), e\ln(2)`],
-  ['Hidden relation', String.raw`\ln(12), \ln(18), \ln(72)`],
-];
-tuple.value = tuples[0][1];
-const comparisons = [
-  ['Hidden logarithm', 'difference', String.raw`\ln(304278004998 + 215157040700\sqrt{2})`, String.raw`3\ln(3363 + 2378\sqrt{2})`],
-  ['Hidden integer', 'difference', String.raw`(99+70\sqrt{2})^{\log_{1+\sqrt{2}}(7)}`, '117648'],
-  ['Hidden fraction', 'difference', String.raw`\log_{19601 + 13860\sqrt{2}}(22619537 + 15994428\sqrt{2})`, '0'],
-  ['Euler’s conjecture', 'equality', '95800^4 + 217519^4 + 414560^4', '422481^4'],
-  ['Fermat number', 'difference', '2^{32}', '641*6700417'],
-];
-function examples(list) {
+const presets = {
+  difference: [
+    ['Hidden logarithm', String.raw`\ln(304278004998 + 215157040700\sqrt{2})`, String.raw`3\ln(3363 + 2378\sqrt{2})`],
+    ['Hidden integer', String.raw`(99+70\sqrt{2})^{\log_{1+\sqrt{2}}(7)}`, '117648'],
+    ['Hidden fraction', String.raw`\log_{19601 + 13860\sqrt{2}}(22619537 + 15994428\sqrt{2})`, '0'],
+    ['Real root', a.defaultValue, b.defaultValue],
+    ['Fermat number', '2^{32}', '641*6700417'],
+  ],
+  equality: [
+    ['Euler’s conjecture', '95800^4 + 217519^4 + 414560^4', '422481^4'],
+    ['Near miss', 'e', '271828182845904523536/100000000000000000000'],
+    ['Positive root', String.raw`\sqrt{3+2\sqrt{2}}`, String.raw`1+\sqrt{2}`],
+    ['Nested logs', String.raw`\ln(\ln(8))`, String.raw`\ln(3)+\ln(\ln(2))`],
+    ['Crossed powers', x, y],
+  ],
+  independence: [
+    ['Four constants', String.raw`${x}, ${y}, \ln(2), \ln(3)`],
+    ['Their difference', `${x}-${y}`],
+    ['Power tower', 'e, e^e, e^{e^e}'],
+    ['Roots and logs', String.raw`\ln(\ln(2)), \ln(2), \sqrt{\ln(2)}`],
+    ['Hidden relation', String.raw`\ln(12), \ln(18), \ln(72)`],
+  ],
+};
+tuple.value = presets.independence[0][1];
+function examples() {
   const container = $('.examples');
   for (const button of container.querySelectorAll('button')) button.remove();
-  for (const [label, ...args] of list ? tuples : comparisons) {
+  for (const [label, left, right] of presets[mode]) {
     const button = document.createElement('button');
     button.textContent = label;
     button.onclick = () => {
-      if (list) { tuple.value = args[0]; edit(); }
-      else { a.value = args[1]; b.value = args[2]; select(args[0]); }
+      if (mode === 'independence') tuple.value = left;
+      else { a.value = left; b.value = right; }
+      edit();
       button.setAttribute('aria-current', 'true');
     };
     container.append(button);

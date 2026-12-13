@@ -78,31 +78,3 @@ fn invalid_input_is_not_a_verdict() {
         assert!(Solver::new(eq).is_err(), "{eq}");
     }
 }
-
-#[test]
-fn signed_difference_in_size_order() {
-    for (eq, answer) in [
-        (r"e^{1+\ln(3)} = e^{1+\ln(2)}", "e"),
-        (r"\ln(6) = \ln(3)", r"\ln(2)"),
-        (r"\ln(e) = 1", "0"),
-        ("2 = 3", "(-1)"),
-        ("1 = 1/2", "(1/2)"),
-    ] {
-        let mut solver = Solver::difference(eq).unwrap();
-        let result = (0..100_000)
-            .map(|_| solver.step())
-            .find(|&s| s != Searching);
-        assert_eq!(result, Some(Found), "{eq}");
-        assert_eq!(solver.step(), Found);
-        assert_eq!(solver.answer(), Some(answer));
-        solve(&format!("{eq} + ({answer})"), Equal);
-    }
-}
-
-#[test]
-fn undefined_input_is_not_a_rejected_candidate() {
-    let mut solver = Solver::difference("1/0 = 0").unwrap();
-    assert_eq!(solver.step(), Undefined);
-    assert_eq!(solver.step(), Undefined);
-    assert_eq!(solver.answer(), None);
-}
