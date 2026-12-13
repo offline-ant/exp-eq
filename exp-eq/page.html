@@ -57,10 +57,13 @@ textarea:focus {border-color:var(--green); outline:3px solid #0b765721; outline-
 .result {position:relative; margin-inline:var(--inset); border-radius:10px; padding:6px 20px 14px; background-color:#eef6f2; background-image:radial-gradient(#15634815 .8px,transparent 1px); background-size:16px 16px}
 .result[data-state=solved] {background-color:#e4f4ec}
 .result[data-state=error] {background:#fff3e9; color:#85361d}
-.result-head {min-height:44px; color:var(--green)}
+.result-head {min-height:44px; color:var(--green); flex-wrap:wrap; row-gap:0}
+.result-head label {flex-direction:row; align-items:center; min-height:44px; cursor:pointer}
+#dots {margin:0; accent-color:var(--green)}
+.result:has(#dots:not(:checked)) .optional-dot {display:none}
 [data-state=error] .result-head {color:inherit}
 [data-state=ready] .result-head {color:var(--muted)}
-#status {display:flex; min-width:0; align-items:center; gap:7px; font-size:14px; font-weight:600}
+#status {display:flex; margin-right:auto; min-width:0; align-items:center; gap:7px; font-size:14px; font-weight:600}
 [data-state=ready] #status svg {display:none}
 #copy {margin-right:-10px; flex:none}
 #display {font:clamp(26px,4vw,34px) var(--serif); overflow:auto; min-width:0; min-height:48px; padding:3px 0 6px; display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px}
@@ -125,6 +128,7 @@ dialog code {font:14px/1.7 var(--mono); color:var(--green); overflow-wrap:anywhe
   #run {flex:1}
   #swap {grid-area:1/2/3/3; transform:rotate(90deg)}
   .result {padding:2px 14px 10px}
+  [data-state=solved] #status {flex-basis:100%; min-height:32px}
   .examples {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); padding-block:16px}
   .examples h2,.examples button:last-child {grid-column:1/-1}
   .examples button {padding-inline:4px; min-height:44px}
@@ -184,6 +188,7 @@ dialog code {font:14px/1.7 var(--mono); color:var(--green); overflow-wrap:anywhe
   <section class="result" aria-label="Result" aria-live="polite">
     <div class="result-head">
       <div id="status"><svg class="icon" aria-hidden="true"><use href="#info"/></svg><span>Preview</span></div>
+      <label><input id="dots" type="checkbox" checked>Multiplication dots</label>
       <button id="copy" title="Copy full result" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M15 5V4Q15 3 13 3H5Q3 3 3 5V13Q3 15 5 15H6"/></svg><span>Copy</span></button>
     </div>
     <div id="display"><noscript>Enable JavaScript to run the solver.</noscript></div>
@@ -280,7 +285,10 @@ function typeset(tex) {
     if (/^\d+$/.test(t)) return math('mn', t);
     const op = {'\\cdot':'·', '\\times':'×', '*':'·', ',':',', '-':'−', '+':'+', '/':'/', '=':'='}[t];
     if (!op) throw Error();
-    return math('mo', op);
+    const node = math('mo', op);
+    // Keep the dot before numbers, fractions and signs: 2*3 must not read as 23.
+    if (op === '·' && /^(?:[a-zP({]|\\(?:sqrt|ln|log|exp))$/.test(tokens[i])) node.classList.add('optional-dot');
+    return node;
   }
   function power(group = false) {
     let x = atom(group);
@@ -391,6 +399,7 @@ function wrapSum(part) {
   part.replaceWith(...lines);
 }
 window.addEventListener('resize', fit);
+$('#dots').onchange = fit;
 details.addEventListener('toggle', e => { if (e.target.open) fit(); }, true);
 function state(kind, title, message) {
   $('.result').dataset.state = kind;
