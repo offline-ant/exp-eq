@@ -51,6 +51,34 @@ requires both sides and tests whether the difference is zero without
 computing a minimal polynomial. The verdict is `Equal`, `Not equal` or
 `Undefined`.
 
+## Express
+
+Give the available constants first and one target `z` second. The field
+$K=\mathbb Q(x_1,\ldots,x_n)$ contains exactly the numbers obtainable
+from the available constants and rationals by addition, subtraction,
+multiplication and division by nonzero numbers. It need not contain their
+roots, logarithms or exponentials. Leave the first field blank for $K=\mathbb Q$.
+
+```sh
+cargo run -- --express 'e^2, e^3' 'e'
+cargo run -- --express 'e^2' 'e'
+cargo run -- --express '\ln(2), \ln(3)' '2^{\ln(3)}'
+cargo run -- --express '' '\sqrt{2}'
+```
+
+[The calculation](structure.md#recovering-the-answer) reports how the
+transcendence degree changes when adjoining the target:
+
+- **In the field.** The first example gives `z = x2/(x1)`. The degree is 1.
+- **Algebraic but not in the field.** The second gives `z^2-x1 = 0`,
+  degree 2, signs `+ +`. The polynomial has least degree in `z`. The signs
+  select the positive root. Neither algebraic case changes the rank.
+- **Transcendental over the field.** In the third example the rank goes
+  from 2 to 3. No nonzero polynomial over $K$ vanishes at the target.
+
+`express(available, target)` keeps the original labels even if the
+available constants are dependent.
+
 ## Relations and Discover
 
 ```sh
@@ -58,12 +86,15 @@ cargo run -- --relations '\ln(2), \ln(3), \ln(6)'
 cargo run -- --reduce 'e^2, e^3, e^5' 'x1*x2 = x3'
 cargo run -- --independence '2^{\log_3 2}, 3^{\log_2 3}, \ln(2), \ln(3)'
 cargo run -- --discover '\ln([2..28]+\sqrt{2})' 1
+cargo run --release -- --generate '2,3,5' '+,*,/,ln,exp,sqrt' 3 2
 ```
 
 **Relations** calls `relations(input)` for the full relation ideal. Fill in
 **Check an identity** to call `reduce(input, polynomial)` instead. **Discover**
-calls `discover(family, degree)`. The [discovery guide](discovery.md) explains
-ranges, certificates and degree limits.
+calls `discover(family, degree)`. Select **Generate from seeds** for
+`generate(seeds, operations, depth, degree)`. Only the fixed family has
+a coverage guarantee. The [discovery guide](discovery.md) explains both
+searches and their limits.
 
 **Independence only** calls `independence(input)`. It returns
 `Independence::Rank { rank, count, basis, relation }` or `Undefined`.
@@ -71,6 +102,10 @@ Basis indices start at zero in Rust. Reports label the first input `x1`.
 For dependent tuples `relation` gives a minimum total degree and a primitive
 integer polynomial of that degree. For independent tuples it is `None`.
 One independent number is transcendental.
+
+**Create certificate** calls `certify(tuple)`. **Verify file** calls
+`verify(text)`, not the solver. See [independence proofs](certificates.md)
+for CLI commands, supported expressions and the separate verifier build.
 
 ## Standalone page
 
@@ -104,14 +139,16 @@ node tests/wasm.mjs
 
 The [smoke test](tests/wasm.mjs) exercises the import-free WebAssembly
 interface. Write UTF-8 bytes at `input(length)`, then call `difference()`,
-`equality()`, `independence()`, `relations()`, `reduce()` or `discover()`.
-Use the CLI arguments separated by a semicolon when there are two. Read
-`text()` before the next call. The absolute return value is the byte length;
-negative means invalid input. Re-read `memory.buffer` after calls that may
-grow memory.
+`equality()`, `independence()`, `relations()`, `reduce()`, `express()`,
+`discover()`, `generate()`, `certify()` or `verify()`. Separate positional
+arguments with semicolons in CLI order. For `verify()` pass the file
+contents, not its name. Read `text()` before the next call. The absolute
+return value is the byte length; negative means error. Re-read
+`memory.buffer` after calls that may grow memory.
 
 The page reads the line order of the Rust reports for
-[differences](src/structure/report.rs), [tuples](src/structure/explorer.rs)
-and [families](src/structure/family.rs). When present, the
+[differences](src/structure/report.rs), [tuples](src/structure/explorer.rs),
+[relative expressions](src/structure/relative.rs), [families](src/structure/family.rs)
+and [generated expressions](src/structure/generate.rs). When present, the
 [modular certificate](src/structure/modular.rs) follows a blank line and
-`Proof`. Equality and domain errors give just the verdict.
+`Proof`. Equality and domain errors in ordinary calculations give just the verdict.

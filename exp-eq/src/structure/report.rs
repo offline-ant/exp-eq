@@ -57,7 +57,7 @@ fn exp(x: &str) -> String {
 }
 
 // P(z) = a z^d + b. Return -b/a.
-fn solve_linear(p: Poly, z: usize, d: usize) -> F {
+pub(super) fn solve_linear(p: Poly, z: usize, d: usize) -> F {
     let mut num = Poly::default();
     let mut den = Poly::default();
     for (mut m, c) in p.0 {
@@ -128,13 +128,11 @@ impl Field {
             expressions.extend([xn.clone(), exp(&xn)]);
             graph.extend([x, y]);
         }
-        let mut p = self.over_graph(&graph, target);
         let z = graph.len();
+        graph.push(target.clone());
+        let p = self.over_generators(&graph, 1);
         let d = degree(&p, z);
         writeln!(out, "Degree: {d}").unwrap();
-        let mut args = graph;
-        args.push(target.clone());
-        assert!(self.zero(&p.substitute(&args)));
         if d == 1 {
             let v = solve_linear(p, z, 1);
             let answer = if v.den.as_integer() == Some(1.into())
@@ -148,18 +146,6 @@ impl Field {
             };
             write!(out, "Difference: {answer}").unwrap();
         } else {
-            labels.push("z".into());
-            if p.0
-                .iter()
-                .find(|(m, _)| m.iter().filter(|&&i| i == z).count() == d)
-                .unwrap()
-                .1
-                < &Z::ZERO
-            {
-                for c in p.0.values_mut() {
-                    *c = -&*c;
-                }
-            }
             if d == 2
                 && !p
                     .0
@@ -172,10 +158,34 @@ impl Field {
             } else {
                 writeln!(out, "Difference: real root z").unwrap();
             }
-            writeln!(out, "P(z) = {}", polynomial(&p, &labels)).unwrap();
-            let signs = self.signs(p, z, &args);
-            write!(out, "Derivative signs (orders 1..{d}): {}", signs).unwrap();
+            self.write_root(&mut out, p, labels, &graph);
         }
         out
+    }
+
+    pub(super) fn write_root(
+        &self,
+        out: &mut String,
+        mut p: Poly,
+        mut labels: Vec<String>,
+        args: &[F],
+    ) {
+        let z = labels.len();
+        let d = degree(&p, z);
+        labels.push("z".into());
+        if p.0
+            .iter()
+            .find(|(m, _)| m.iter().filter(|&&i| i == z).count() == d)
+            .unwrap()
+            .1
+            < &Z::ZERO
+        {
+            for c in p.0.values_mut() {
+                *c = -&*c;
+            }
+        }
+        writeln!(out, "P(z) = {}", polynomial(&p, &labels)).unwrap();
+        let signs = self.signs(p, z, args);
+        write!(out, "Derivative signs (orders 1..{d}): {signs}").unwrap();
     }
 }

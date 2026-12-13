@@ -55,6 +55,33 @@ assert.throws(() => solve('reduce', '1/0;x2'), /outside the tuple/);
 assert.throws(() => solve('discover', 'e;bad'), /degree/);
 assert.equal(solve('relations', '1/0'), 'Undefined');
 
+assert.match(solve('express', 'e^2,e^3;e'), /Degree: 1\nz = x2\/\(x1\)$/);
+assert.match(solve('express', 'e^2;-e'), /P\(z\) = z\^2-x1\nDerivative signs .*: - \+$/);
+assert.match(solve('express', ';e'), /^Transcendental over Q\n/);
+assert.equal(solve('express', 'e;1/0'), 'Undefined');
+assert.throws(() => solve('express', 'e'), /expected available; target/);
+assert.throws(() => solve('express', 'e;1,2'), /expected one target/);
+
+const generated = solve('generate', '2,3,5;+,*,/,ln,exp,sqrt;3;2');
+assert.match(generated, /through depth 3;[\s\S]*total degree <= 2/);
+const [, tuple, identity] = generated.match(/Tuple: (.+)\nPolynomial: (.+)\nProof: .*exact substitution gives 0/);
+assert.match(solve('reduce', `${tuple};${identity}`), /^Identity holds/);
+assert.throws(() => solve('generate', '2;ln;1'), /expected seeds; operations; depth; degree/);
+assert.throws(() => solve('generate', '2;ln;-1;1'), /nonnegative depth/);
+assert.throws(() => solve('generate', '2;ln;1;bad'), /nonnegative degree/);
+assert.throws(() => solve('generate', '2;sin;1;1'), /operations/);
+
+const tower = 'e, e^e, e^{e^e}';
+const certificate = solve('certify', tower);
+assert.match(certificate, /Schanuel on \(1, t1, t2\): trdeg_Q Q\(t1, t2, t3\) >= 3/);
+assert.equal(solve('verify', certificate), `Verified assuming Schanuel: algebraically independent over Q: ${tower}`);
+assert.throws(() => solve('verify', certificate.replace('> rewrite 1 1', '> rewrite 1 2')), /false rewrite identity/);
+assert.throws(() => solve('verify', certificate.replace('assuming Schanuel', 'unconditionally')), /does not match/);
+assert.throws(() => solve('verify', ''), /missing tuple/);
+assert.throws(() => solve('certify', String.raw`e+\sqrt{2}`), /unsupported/);
+assert.throws(() => solve('certify', 'e,e^2'), /dependent tuple/);
+assert.throws(() => solve('certify', '1/0'), /undefined/);
+
 const higherOrder = solve('relations', String.raw`\ln(2^{210})`);
 assert.match(higherOrder, /Modular rank 1 over F_11 .*largest prime 23/);
 assert.match(higherOrder, /Rows p: 23\n/);

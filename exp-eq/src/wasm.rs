@@ -1,5 +1,5 @@
 //! The host writes UTF-8 at input(len). Each calculation replaces it with
-//! a report at text() and returns its byte count, negative for syntax errors.
+//! a report at text() and returns its byte count, negative for errors.
 use std::cell::RefCell;
 
 thread_local! {
@@ -62,14 +62,50 @@ pub extern "C" fn reduce() -> i32 {
 }
 
 #[unsafe(no_mangle)]
+pub extern "C" fn express() -> i32 {
+    report(|text| {
+        let (available, target) = text.split_once(';').ok_or("expected available; target")?;
+        crate::express(available, target)
+    })
+}
+
+fn number(value: &str, name: &str) -> Result<usize, String> {
+    value
+        .trim()
+        .parse()
+        .map_err(|_| format!("expected a nonnegative {name}"))
+}
+
+#[unsafe(no_mangle)]
 pub extern "C" fn discover() -> i32 {
     report(|text| {
         let (input, d) = text.split_once(';').ok_or("expected family; degree")?;
-        crate::discover(
-            input,
-            d.trim()
-                .parse()
-                .map_err(|_| "expected a nonnegative degree")?,
+        crate::discover(input, number(d, "degree")?)
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn generate() -> i32 {
+    report(|text| {
+        let fields: Vec<_> = text.split(';').collect();
+        let [seeds, ops, depth, degree] = fields.as_slice() else {
+            return Err("expected seeds; operations; depth; degree".into());
+        };
+        crate::generate(
+            seeds,
+            ops,
+            number(depth, "depth")?,
+            number(degree, "degree")?,
         )
     })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn certify() -> i32 {
+    report(crate::certify)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn verify() -> i32 {
+    report(crate::verify)
 }

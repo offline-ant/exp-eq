@@ -124,29 +124,24 @@ impl Field {
         degree(&self.minimal(&params, &z), params.len())
     }
 
-    pub fn over_graph(&self, graph: &[F], target: &F) -> Poly {
-        // Recover affine answers (including all rationals) in one pass.
-        let mut columns = vec![F::constant(1)];
-        columns.extend_from_slice(graph);
-        columns.push(target.clone());
-        let ms: Vec<_> = std::iter::once(vec![])
-            .chain((0..=graph.len()).map(|i| vec![i]))
-            .collect();
-        if let Some(c) = kernel(self.rows(&columns), columns.len())
-            .into_iter()
-            .find(|c| c.last().unwrap() != &Z::ZERO)
-        {
-            return polynomial(&ms, c);
-        }
-        if graph.is_empty() {
-            return self.minimal(&[], target);
-        }
-        let (t, mut extra) = self.split(graph);
-        assert_eq!(t.len() * 2, graph.len());
-        let before = self.extension(&t, &extra);
-        extra.push(target.clone());
-        let d = self.extension(&t, &extra) / before;
-        self.relation(&columns[1..], None, Some(d), &[]).unwrap()
+    // The last entry must be algebraic over the preceding generators.
+    pub(super) fn over_generators(&self, tuple: &[F], linear_limit: usize) -> Poly {
+        let (target, generators) = tuple.split_last().unwrap();
+        // A short relation linear in the target can bypass a large extension.
+        // Its leading coefficient is the solution denominator; relation checks it.
+        let p = if generators.is_empty() {
+            self.minimal(&[], target)
+        } else if let Some(p) = self.relation(tuple, Some(linear_limit), Some(1), &[]) {
+            p
+        } else {
+            let (t, mut extra) = self.split(generators);
+            let before = self.extension(&t, &extra);
+            extra.push(target.clone());
+            let d = self.extension(&t, &extra) / before;
+            self.relation(tuple, None, Some(d), &[]).unwrap()
+        };
+        assert!(self.zero(&p.substitute(tuple)));
+        p
     }
 
     // Adjoining a d-th root may split into several fields. Separate them

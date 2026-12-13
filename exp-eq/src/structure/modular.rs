@@ -264,6 +264,60 @@ impl Matrix {
     }
 }
 
+// In a purely transcendental field we can specialize *all* the earlier
+// generators freely. Use one point for the whole row. The verifier checks
+// each character directly, without computing discrete logarithms.
+pub(super) fn characters(ys: &[F]) -> Result<String, String> {
+    let n = ys.len();
+    let mut matrices = BTreeMap::<u64, (Matrix, String)>::new();
+    let mut samples = super::proof::samples();
+    let constant = ys
+        .iter()
+        .all(|y| y.num.as_integer().is_some() && y.den.as_integer().is_some());
+    for p in odd_primes().take(256) {
+        let orders = factors(p - 1);
+        let table = logarithms(p, &orders);
+        for trial in 0..if constant { 1 } else { 2 * n } {
+            let point: Vec<_> = (1..n).map(|_| samples.next().unwrap() % p).collect();
+            let eval = |f: &Poly| {
+                f.0.iter().fold(0, |s, (m, c)| {
+                    (s + m.iter().fold(residue(c, p), |v, &i| v * point[i] % p)) % p
+                })
+            };
+            let Some(logs) = ys
+                .iter()
+                .map(|y| {
+                    let a = eval(&y.num);
+                    let b = eval(&y.den);
+                    (a != 0 && b != 0).then(|| table[(a * pow(b, p - 2, p) % p) as usize])
+                })
+                .collect::<Option<Vec<_>>>()
+            else {
+                continue;
+            };
+            for &q in &orders {
+                let (matrix, rows) = matrices.entry(q).or_default();
+                if !matrix.insert(&logs, q, (p, trial as u64)) {
+                    continue;
+                }
+                let w = table.iter().position(|&k| k == (p - 1) / q).unwrap();
+                write!(rows, " ; {p} {w} at").unwrap();
+                for x in &point {
+                    write!(rows, " {x}").unwrap();
+                }
+                rows.push_str(" =>");
+                for k in &logs {
+                    write!(rows, " {}", k % q).unwrap();
+                }
+                if matrix.points.len() == n {
+                    return Ok(format!("characters {q}{rows}"));
+                }
+            }
+        }
+    }
+    Err("no full-rank modular character witness found".into())
+}
+
 // Rational reconstruction by extended Euclid. For 2*h² < m at most one
 // reduced fraction with |numerator|, denominator <= h can map to x.
 fn reconstruct(x: &Z, m: &Z, h: &Z) -> Option<(Z, Z)> {

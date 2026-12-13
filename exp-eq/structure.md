@@ -79,9 +79,12 @@ change `V` or the input field, by Bézout’s identity.
 Keep independent outputs as indeterminates. Substitute
 dependent logs as rational linear combinations. For dependent exponentials
 use `Y^d = a` where `a` is a product of earlier positive outputs and inputs.
-Degree one needs no new variable. To test rational relations, tag each column
-by its own formal variable, clear denominators once, and reduce powers from
-newest to oldest. The tags keep all columns on the same scale.
+Degree one needs no new variable. For an explicit square root of a rational
+retain the quadratic equation even if the argument has a larger denominator
+in the basis: $\sqrt{2}=\exp(\ln(4)/4)$ still satisfies $Y^2=2$.
+To test rational relations, tag each column by its own formal variable,
+clear denominators once, and reduce powers from newest to oldest.
+The tags keep all columns on the same scale.
 
 **Selecting the real field.** A power relation may be reducible. Maintain a
 polynomial multiplier nonzero on the selected component and zero on all
@@ -245,13 +248,24 @@ failure, never evidence of dependence.
 
 ## Recovering the answer
 
-For the displayed basis pairs let `E` be their field. First try an affine
-relation with nonzero target coefficient. This handles all rational answers
-without guessing their digits. Otherwise choose a transcendence basis `T` of
-`E` by differential rank. Compute `[E(D):E]` as the ratio of the two degrees
-over `Q(T)`. For several algebraic generators use a formal indeterminate `u`:
+In Analyze let `E` be the field of the displayed basis pairs and `D` the
+target. In [Express](README.md#express) let `E` instead be the field of
+the available constants. Here `D` need not be algebraic over `E`. Test
+whether appending its differential increases the rank. If so, `D` is
+transcendental over `E` and no polynomial search is needed.
+
+In the algebraic case first try a short relation linear in the target
+with a coefficient that is nonzero at the actual inputs. This gives a
+rational expression directly. For example, with $x_1=e^{50}$ and
+$x_2=e^{51}$ the equation $x_1D-x_2=0$ recovers $D=e$ without computing
+either extension degree. Keep **all** available generators: dropping a
+dependent one can change the field.
+
+Otherwise choose a transcendence basis `T` of `E` by differential rank.
+Compute `[E(D):E]` as the ratio of the degrees of `E(D)` and `E` over
+`Q(T)`. For several algebraic generators use a formal indeterminate `u`:
 `a₀ + u a₁ + …` separates all embeddings over `Q(T,u)`, so its degree is the
-extension degree. Rational relations among monomials in the displayed pairs
+extension degree. Rational relations among monomials in the generators
 and `D` must eventually give a polynomial of that degree with nonvanishing
 leading coefficient. Check the result by substitution. For higher degrees,
 [the report](src/structure/report.rs) uses exact derivative signs to identify

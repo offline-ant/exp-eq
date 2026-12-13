@@ -1,0 +1,11 @@
+[package]
+name = "exp-eq-verify"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "exp-eq-verify"
+path = "main.rs"
+
+[dependencies]
+num-bigint = "0.4.8"

@@ -85,13 +85,60 @@ For `e², e³, e⁵`, every pair is dependent, but the pair equations have degre
 means no relation within the cap; the rank test separately decides whether
 higher-degree relations exist.
 
+## Generating expressions from seeds
+
+Choose **Discover → Generate: 2, 3, 5** or run:
+
+```sh
+cargo run --release -- --generate '2,3,5' '+,*,/,ln,exp,sqrt' 3 2
+cargo run --release -- --generate '2,3' '*,ln' 2 1
+```
+
+The second search builds $2\cdot3$ at depth one, then takes its logarithm
+at depth two. The result $\ln(2)+\ln(3)-\ln(2\cdot3)=0$ has total degree
+**one** in the three logarithms. Depth counts layers of operations, not
+polynomial degree. Each match has its own labels. **Replay & check** sends
+the tuple and polynomial to [Relations](#checking-an-identity).
+
+The [generator](src/structure/generate.rs) takes up to 12 seeds (256 bytes
+after range expansion), a nonempty selection of the six operations above,
+depth 0–4 and degree 0–3. Start with small integers. The search admits
+logs and square roots of positive rationals, small integer exponents and
+certain short linear combinations of logs in exponents. It rejects
+unsupported seeds and skips invalid or unsupported generated expressions.
+An undefined seed makes the input undefined.
+
+This is a **sample**, not the complete family search:
+
+1. Grow a layer at a time, keeping the first spelling of each distinct
+   field value. Each new operation uses at least one entry from the
+   previous layer. Rationals can feed later operations but do not compete
+   for matches: each already satisfies a linear equation by itself.
+2. Search small groups of nonrational values, both mixed and grouped by
+   their outer operation. Take relations from the rational kernel of
+   monomials through the degree cap. Keep pairs and triples. Skip common
+   monomial multiples and tuples containing both an expression and one of
+   its immediate operands.
+3. Prefer triples, then shorter input spellings, lower total degree and
+   smaller coefficient bit lengths. Verify each candidate by exact
+   substitution. Discard polynomial combinations of identities on proper
+   subtuples. A nonzero remainder does not rule out a power in that ideal.
+   For instance, the search can return $e^2 e^3=e^5$.
+
+**Search method & bounds** gives the sampling limits and the number of
+candidates tested. These limits do not bound the time or memory needed
+for individual field calculations. No matches does **not** imply that
+the generated values are independent.
+
 ## Checking a modular certificate
 
-A report can give **two different certificates**. Polynomial division
-explains a proposed identity. A modular certificate proves that the listed
-basis elements are algebraically independent, given Schanuel’s bound. It
-establishes a **lower** bound on the transcendence degree. It does not
-establish that any equation holds.
+Polynomial division explains a proposed identity. A modular certificate
+in a report proves that the listed basis elements are algebraically
+independent, given Schanuel’s bound. It establishes a **lower** bound
+on the transcendence degree. It does not
+establish that any equation holds. **Create certificate** produces a
+[separate file](certificates.md) for a different claim: independence of
+the **entire** input tuple, checked from its original expressions.
 
 Relations, identity checks and family searches can print a modular
 certificate when each basis entry is a natural logarithm of a positive
@@ -139,8 +186,8 @@ give integers $m_i$ with gcd one such that $\prod_i a_i^{m_i}=1$. Reduction
 preserves that identity: the defining polynomial vanishes at $r$ when
 a generator is needed, and all factors are invertible. The character turns
 each product into a sum modulo $q$. Thus the exponent vector lies in the
-matrix kernel. Full rank
-would force every $m_i$ to be divisible by $q$, contradicting gcd one.
+matrix kernel. Full rank would force every $m_i$ to be divisible by $q$,
+contradicting gcd one.
 This part uses no transcendence result. Since the exponentials $a_i$ are
 algebraic, Schanuel’s bound now forces the logarithms themselves to be
 algebraically independent.

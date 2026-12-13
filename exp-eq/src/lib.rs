@@ -3,9 +3,12 @@ mod algebra;
 mod interval;
 mod structure;
 mod tex;
+mod verifier;
 #[cfg(target_arch = "wasm32")]
 mod wasm;
 
 pub use structure::{
-    Independence, difference, discover, equality, independence, reduce, relations,
+    Independence, certify, difference, discover, equality, express, generate, independence, reduce,
+    relations,
 };
+pub use verifier::verify;

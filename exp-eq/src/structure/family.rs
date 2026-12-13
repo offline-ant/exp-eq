@@ -12,7 +12,7 @@ fn endpoint(s: &str) -> Result<Z, String> {
     s.parse().map_err(|_| RANGE.into())
 }
 
-fn expand(input: &str) -> Result<Vec<String>, String> {
+pub(super) fn expand(input: &str) -> Result<Vec<String>, String> {
     let input = input.replace(['\r', '\n'], " ");
     // Preserve TeX thin spaces in the spelling used for replay.
     let commas = input
