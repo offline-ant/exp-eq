@@ -8,98 +8,113 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23155445'/%3E%3Cpath d='M5 24Q22 24 26 5' stroke='white' stroke-width='2' fill='none'/%3E%3Ccircle cx='21' cy='17' r='3' fill='%23ffac65'/%3E%3C/svg%3E">
 <style>
 :root {
-  --ink:#192f2b; --muted:#52645e; --green:#12604d; --line:#d6deda;
-  --soft:#eef5ef;
+  --ink:#162e2c; --muted:#516462; --green:#08634f; --line:#d6e0dd; --soft:#eef5f2;
+  --inset:clamp(16px,3.2vw,32px);
   --mono:ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",monospace;
   --serif:Georgia,"Times New Roman",serif;
-  font:16px/1.5 system-ui,sans-serif; color:var(--ink); background:#f7f7f2;
+  font:16px/1.5 system-ui,sans-serif; color:var(--ink); background:#fcfdfc;
 }
 * {box-sizing:border-box}
 [hidden] {display:none!important}
 body,h1,h2,p {margin:0}
-body {max-width:928px; margin:auto; padding:24px clamp(12px,4vw,36px)}
-button,input {font:inherit; color:inherit}
-button {cursor:pointer; background:none; padding:0 10px; min-height:44px; border:0; border-radius:7px; font-size:14px; font-weight:600; display:inline-flex; align-items:center; justify-content:center; gap:7px}
+body {max-width:960px}
+button,textarea {font:inherit; color:inherit}
+button {cursor:pointer; background:none; padding:0 10px; min-height:44px; border:0; border-radius:8px; font-size:14px; font-weight:550; display:inline-flex; align-items:center; justify-content:center; gap:7px}
 button:hover {color:var(--green); background:var(--soft)}
 :focus-visible {outline:3px solid #309572; outline-offset:2px}
 svg {display:block}
 .icon {width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; flex:none}
 header,.result-head,.metrics,.modal-title {display:flex; align-items:center; justify-content:space-between; gap:8px}
-header {margin-bottom:14px; flex-wrap:wrap}
-h1 {display:flex; align-items:center; gap:10px; font:normal clamp(27px,4vw,34px)/1.1 var(--serif); letter-spacing:-.03em}
-header nav {display:flex; gap:4px}
+header {padding:20px var(--inset) 10px; flex-wrap:wrap}
+h1 {display:flex; align-items:center; gap:12px; font:normal clamp(27px,4vw,34px)/1.1 var(--serif); letter-spacing:-.03em}
+header nav {display:flex; gap:4px; margin-right:-10px}
 header nav,#guide {color:var(--muted)}
-main {--inset:clamp(14px,3vw,24px); background:white; border:1px solid var(--line); border-radius:14px; box-shadow:0 3px 12px #192f2b0a}
-.modes {display:flex; gap:4px; padding:7px var(--inset); border-bottom:1px solid var(--line)}
-.modes button {color:var(--muted); padding-inline:13px}
-.modes button[aria-pressed=true] {background:#e2eee7; color:#104d3f}
-form {display:grid; grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr) auto; gap:10px; align-items:end; padding:18px var(--inset)}
+.modes {display:flex; gap:30px; margin-inline:var(--inset); border-bottom:1px solid var(--line)}
+.modes button {position:relative; border-radius:0; font-size:15px; min-height:48px; color:var(--muted); padding:0}
+.modes button:hover {color:var(--green); background:none}
+.modes button[aria-pressed=true] {color:var(--green); font-weight:650}
+.modes button[aria-pressed=true]::after {content:""; position:absolute; inset:auto 0 -1px; border-radius:3px; height:3px; background:currentColor}
+form {display:grid; grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr) auto; gap:12px; align-items:center; padding:22px var(--inset) 24px}
 #tuple-label {grid-column:1/4}
-label {display:block; font-size:14px; font-weight:600}
-input {display:block; width:100%; margin-top:5px; border:1px solid #aebfb7; border-radius:7px; padding:0 11px; font:16px var(--mono); height:46px}
-input:focus {border-color:var(--green)}
-#swap {height:46px; color:var(--muted)}
+label {display:flex; flex-direction:column; gap:6px; align-self:stretch; font-size:14px; font-weight:600}
+textarea {display:block; resize:none; width:100%; min-height:48px; max-height:12em; flex:auto; padding:11px 12px; border:1px solid #a9bbb6; border-radius:8px; font:16px/24px var(--mono); background:white; box-shadow:0 1px 3px #162e2c06}
+textarea:hover {border-color:#68877e}
+textarea:focus {border-color:var(--green); outline:3px solid #0b765721; outline-offset:0}
+#swap,.actions {margin-top:27px}
+#swap {border-radius:50%; color:var(--green); background:var(--soft)}
+#swap:hover {background:#dcece6}
 #swap .icon {width:20px; height:20px}
-#run {height:46px; background:var(--green); color:white; font-size:16px; min-width:106px; padding-inline:15px}
-#run:hover:not(:disabled) {background:#0b4b3b}
+#run {height:48px; background:var(--green); color:white; font-size:16px; min-width:118px; gap:12px; padding-inline:15px; box-shadow:0 2px 3px #0f42331a}
+#run:hover:not(:disabled) {background:#074c3e}
 #run:active:not(:disabled) {transform:translateY(1px)}
 #run:disabled {opacity:.72; cursor:default}
-.result {position:relative; border-block:1px solid var(--line); background:#f1f7f2; padding:6px var(--inset) 12px}
-.result[data-state=error] {background:#fff6ee; color:#85361d}
+.result {position:relative; margin-inline:var(--inset); border-radius:10px; padding:6px 20px 14px; background-color:#eef6f2; background-image:radial-gradient(#15634815 .8px,transparent 1px); background-size:16px 16px}
+.result[data-state=solved] {background-color:#e4f4ec}
+.result[data-state=error] {background:#fff3e9; color:#85361d}
 .result-head {min-height:44px; color:var(--green)}
 [data-state=error] .result-head {color:inherit}
 [data-state=ready] .result-head {color:var(--muted)}
-#status {display:flex; align-items:center; gap:7px; font-size:14px; font-weight:650}
+#status {display:flex; align-items:center; gap:7px; font-size:14px; font-weight:600}
+[data-state=ready] #status svg {display:none}
 #copy {margin-right:-10px}
-#display {font:clamp(24px,4vw,32px) var(--serif); overflow:auto; min-width:0; min-height:44px; padding:3px 0 7px; display:flex; align-items:center; justify-content:safe center}
-#display math {font-size:1.1em; flex:none}
+#display {font:clamp(26px,4vw,34px) var(--serif); overflow:auto; min-width:0; min-height:48px; padding:3px 0 6px; display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px}
+#display math {flex:none}
 #display .answer {color:var(--green); font-weight:bold}
 #display .text,.reason {font:14px/1.55 system-ui,sans-serif; overflow-wrap:anywhere; max-width:76ch}
 #display .text {width:100%}
-#display code {font:16px var(--mono); white-space:pre}
+#display code {font:16px var(--mono); white-space:pre-wrap; overflow-wrap:anywhere}
 #why {color:var(--green)}
+a {color:var(--green); text-underline-offset:3px}
+#why a {display:inline-block; margin-top:8px; font-size:14px}
 #why summary {width:fit-content; padding:11px 6px; margin-left:-6px; min-height:44px; border-radius:6px; cursor:pointer; font-size:14px; font-weight:650}
-#why summary:hover {background:#e2eee7}
+#why summary:hover {background:#d6eae0}
 .reason {white-space:pre-line; color:inherit}
 #why .reason {color:var(--ink); padding-bottom:2px}
-#progress {position:absolute; bottom:0; width:100%; height:3px; left:0; background:#cee5da; overflow:hidden}
+#progress {position:absolute; bottom:0; height:3px; inset-inline:10px; background:#cee5da; overflow:hidden}
 #progress:after {content:""; display:block; height:100%; width:30%; background:var(--green); animation:running 1.7s ease-in-out infinite alternate}
 @keyframes running {from{transform:translateX(0)}to{transform:translateX(235%)}}
 @media (prefers-reduced-motion:reduce) {#progress:after {animation:none; width:100%}}
-.metrics {color:var(--muted); padding:0 var(--inset); border-bottom:1px solid var(--line); font:13px var(--mono)}
+.metrics {color:var(--muted); margin-inline:var(--inset); border-bottom:1px solid var(--line); font:13px var(--mono)}
 #stats {display:flex; flex-wrap:wrap; gap:4px 16px}
 #stop {margin:0 -10px 0 auto; color:#85361d}
 #stop:hover {background:#fff6ee}
-.examples {display:flex; align-items:center; flex-wrap:wrap; gap:6px; padding:12px var(--inset) 14px}
+.examples {display:flex; flex-wrap:wrap; gap:8px; padding:22px var(--inset)}
 .examples h2 {flex-basis:100%; font-size:14px; font-weight:600; color:var(--muted)}
-.examples button {font-size:13px; border:1px solid var(--line); padding-inline:11px}
-.examples button:hover {border-color:#81ab99}
+.examples button {font-size:13px; font-weight:500; border:1px solid var(--line); padding-inline:13px; background:white; min-height:38px}
+.examples button:hover {background:var(--soft); border-color:#81ab99}
+.examples button[aria-current] {background:#e5f3ed; border-color:#77a995; color:#094e40}
 dialog {width:min(510px,92vw); max-height:85dvh; color:inherit; border:1px solid var(--line); border-radius:14px; padding:clamp(16px,5vw,24px); box-shadow:0 10px 40px #0e292424}
 dialog::backdrop {background:#0e29244d}
 .modal-title h2 {font:normal 28px var(--serif); letter-spacing:-.03em}
 dialog p {margin-top:12px; font-size:15px; color:var(--muted)}
 dialog code {font:14px/1.7 var(--mono); color:var(--green); overflow-wrap:anywhere}
 .close {width:44px}
+@media (pointer:coarse) {.examples button {min-height:44px}}
 @media (max-width:640px) {
-  body {padding-top:12px}
-  header {gap:2px; margin-bottom:8px}
-  h1 {gap:7px; font-size:clamp(20px,6.2vw,28px)}
-  h1 svg {width:27px; height:27px}
-  #about {font-size:13px; padding-inline:5px}
+  header {gap:2px; padding-block:10px 2px}
+  header nav {margin-right:-4px}
+  h1 {gap:8px; font-size:clamp(19px,6.2vw,28px)}
+  h1 svg {width:28px; height:28px}
+  #about {font-size:13px; padding-inline:4px}
   #about .icon {display:none}
-  form {grid-template-columns:minmax(0,1fr) 44px; gap:12px 8px; padding-block:14px}
+  .modes {gap:16px; justify-content:space-between}
+  .modes button {font-size:14px; min-height:44px}
+  form {grid-template-columns:minmax(0,1fr) 44px; gap:12px 10px; padding-block:16px}
   #tuple-label,.actions {grid-column:1/-1}
-  .actions {display:flex; gap:8px}
+  .actions {display:flex; gap:12px; margin:2px 0 0}
+  #guide {padding-inline:6px}
   #run {flex:1}
-  #swap {grid-area:1/2/3/3; align-self:center; margin-top:22px; transform:rotate(90deg)}
+  #swap {grid-area:1/2/3/3; transform:rotate(90deg)}
+  .result {padding:2px 14px 10px}
+  .examples {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); padding-block:16px}
+  .examples h2,.examples button:last-child {grid-column:1/-1}
+  .examples button {padding-inline:4px; min-height:44px}
 }
-@media (max-width:420px) {
-  .modes {padding-inline:7px}
-  .modes button {flex:1 0 auto; font-size:13px; padding-inline:4px}
-  .modes .icon {display:none}
-  .examples {display:grid; grid-template-columns:repeat(2,minmax(0,1fr))}
-  .examples h2 {grid-column:1/-1}
-  .examples button {font-size:12px; padding-inline:6px}
+@media (max-width:360px) {
+  :root {--inset:12px}
+  .modes {gap:6px}
+  .modes button,.examples button {font-size:13px}
+  #about {font-size:12px}
 }
 </style>
 </head>
@@ -121,31 +136,34 @@ dialog code {font:14px/1.7 var(--mono); color:var(--green); overflow-wrap:anywhe
 </header>
 <main>
   <div class="modes" role="group" aria-label="Calculation">
-    <button id="difference" aria-pressed="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20"/></svg>Difference</button>
-    <button id="equality" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9H20M4 15H20"/></svg>Equality</button>
+    <button id="difference" aria-pressed="true">Difference</button>
+    <button id="equality" aria-pressed="false">Equality</button>
     <button id="independence" aria-pressed="false">Independence</button>
   </div>
   <form autocomplete="off">
-    <label>Expression A<input id="a" required spellcheck="false" autocapitalize="off" value="e^{1+\ln(3)}"></label>
+    <label>Expression A<textarea rows="1" id="a" required spellcheck="false" autocapitalize="off">e^{1+\ln(3)}</textarea></label>
     <button type="button" title="Swap expressions" aria-label="Swap expressions" id="swap"><svg class="icon" viewBox="0 0 24 24"><path d="M3 8H21L16 3M21 16H3L8 21"/></svg></button>
-    <label>Expression B<input id="b" required spellcheck="false" autocapitalize="off" value="e^{1+\ln(2)}"></label>
-    <label id="tuple-label" hidden>Expressions, separated by commas<input id="tuple" required disabled spellcheck="false" autocapitalize="off"></label>
+    <label>Expression B<textarea rows="1" id="b" required spellcheck="false" autocapitalize="off">e^{1+\ln(2)}</textarea></label>
+    <label id="tuple-label" hidden>Expressions, separated by commas<textarea rows="1" id="tuple" required disabled spellcheck="false" autocapitalize="off"></textarea></label>
     <div class="actions">
       <button id="run" type="submit"><span>Solve</span><svg class="icon"><use href="#arrow"/></svg></button>
     </div>
   </form>
   <section class="result" aria-label="Result" aria-live="polite">
     <div class="result-head">
-      <div id="status"><svg class="icon" aria-hidden="true"><use href="#info"/></svg><span>Ready</span></div>
+      <div id="status"><svg class="icon" aria-hidden="true"><use href="#info"/></svg><span>Preview</span></div>
       <button id="copy" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M15 5V4Q15 3 13 3H5Q3 3 3 5V13Q3 15 5 15H6"/></svg><span>Copy TeX</span></button>
     </div>
     <div id="display"><noscript>Enable JavaScript to run the solver.</noscript></div>
-    <details id="why" hidden><summary>Why?</summary><p class="reason"></p></details>
+    <details id="why" hidden>
+      <summary>Why?</summary>
+      <p class="reason"></p>
+    </details>
     <p id="reason" class="reason" hidden></p>
     <div id="progress" hidden></div>
   </section>
   <div class="metrics" hidden><div id="stats"></div><button id="stop" hidden>Stop</button></div>
-  <section class="examples"><h2>Load an example</h2></section>
+  <section class="examples"><h2>Examples</h2></section>
 </main>
 <dialog id="help" aria-labelledby="help-title">
   <div class="modal-title"><h2 id="help-title">How it works</h2><button class="close" aria-label="Close"><svg class="icon"><use href="#close"/></svg></button></div>
@@ -154,6 +172,7 @@ dialog code {font:14px/1.7 var(--mono); color:var(--green); overflow-wrap:anywhe
   <p>Each round increases precision and the range of integer relations. A step refines bounds or tests a relation or candidate. Some searches can run indefinitely in practice or exhaust browser memory.</p>
   <p><strong>Independence</strong> tests whether any nonzero polynomial with rational coefficients vanishes on your list. For one number, independence means transcendence. Full Jacobian rank proves independence. “Not proved” means the method does not cover the input.</p>
   <p>Independence uses Schanuel’s bound (<code>OAI.NumberTheory.Transcendence.schanuel</code>). Equality and difference need it only for eventual termination.</p>
+  <p><a href="https://raw.githubusercontent.com/openai/math/main/preprints/Schanuels-conjecture-December-11-2026/paper.pdf#page=1" target="_blank" rel="noopener noreferrer">OpenAI, <cite>Schanuel’s conjecture</cite>, Theorem 1.1 (PDF)</a></p>
 </dialog>
 <dialog id="syntax" aria-labelledby="syntax-title">
   <div class="modal-title"><h2 id="syntax-title">TeX syntax</h2><button class="close" aria-label="Close"><svg class="icon"><use href="#close"/></svg></button></div>
@@ -253,35 +272,67 @@ function formula(status, answer) {
   const relation = status === 1 ? '=' : status === 2 ? '≠' : '≟';
   const text = mode === 'independence' ? tuple.value : mode === 'difference' ? `${left} - (${right}) = ${answer ?? '?'}` : `${left} ${relation} ${right}`;
   try {
-    const expression = math('math', typeset(mode === 'independence' ? text : left));
-    expression.setAttribute('display', 'block');
+    const first = math('math', typeset(mode === 'independence' ? text : left));
+    const parts = [first];
+    // Keep each operator with its operand when a long equation wraps.
+    function append(operator, operand) {
+      const op = math('mo', operator);
+      op.setAttribute('rspace', '0.3em');
+      parts.push(math('math', op, operand));
+    }
     if (mode === 'difference') {
       const result = answer ? typeset(answer) : math('mo', '?');
       result.classList.add('answer');
       const grouped = /[+-]/.test(right.replace(/\{[^{}]*\}|\([^()]*\)/g, ''));
-      expression.append(math('mo', '−'), typeset(grouped ? `(${right})` : right), math('mo', '='), result);
+      append('−', typeset(grouped ? `(${right})` : right));
+      append('=', result);
     } else if (mode === 'equality') {
-      expression.append(math('mo', relation), typeset(right));
+      append(relation, typeset(right));
     }
-    display.replaceChildren(expression);
-    fitFormula();
+    display.replaceChildren(...parts);
   } catch {
     const code = document.createElement('code');
     code.textContent = text;
     display.replaceChildren(code);
   }
-  display.scrollLeft = mode === 'difference' && answer ? display.scrollWidth : 0;
+  fit();
 }
-function fitFormula() {
-  const expression = display.querySelector('math');
-  if (!expression) return;
-  expression.style.fontSize = '';
-  if (expression.scrollWidth > display.clientWidth) {
-    const size = parseFloat(getComputedStyle(expression).fontSize);
-    expression.style.fontSize = `${Math.max(19, Math.floor(size * display.clientWidth / expression.scrollWidth))}px`;
+function fit() {
+  const fields = mode === 'independence' ? [tuple] : [a, b];
+  for (const field of fields) field.style.height = 'auto';
+  for (const field of fields) field.style.height = `${field.scrollHeight + 2}px`;
+  display.style.fontSize = '';
+  const parts = [...display.querySelectorAll('math')];
+  if (!parts.length) return;
+  const widths = parts.map(m => m.getBoundingClientRect().width);
+  const style = getComputedStyle(display);
+  const size = parseFloat(style.fontSize);
+  const width = display.clientWidth;
+  const total = widths.reduce((a, b) => a + b);
+  const single = (width - (parts.length - 1) * parseFloat(style.columnGap)) / total;
+  const scale = size * single >= 21 ? single : width / Math.max(...widths);
+  if (scale < 1) display.style.fontSize = `${Math.max(16, Math.floor(size * scale))}px`;
+  for (const part of parts) {
+    if (part.getBoundingClientRect().width > width) wrapSum(part);
   }
 }
-window.addEventListener('resize', fitFormula);
+// Break a wide sum before a sign. Powers, roots and fractions stay intact.
+function wrapSum(part) {
+  const lines = [math('math')];
+  function collect(node) {
+    if (node.localName === 'mrow' && !node.classList.contains('answer')) {
+      for (const child of [...node.children]) collect(child);
+      return;
+    }
+    if (node.localName === 'mo' && ['+', '−'].includes(node.textContent) && lines.at(-1).childElementCount) {
+      lines.push(math('math'));
+    }
+    lines.at(-1).append(node);
+  }
+  for (const child of [...part.children]) collect(child);
+  part.replaceWith(...lines);
+}
+window.addEventListener('resize', fit);
 function state(kind, title, message) {
   $('.result').dataset.state = kind;
   $('#status span').textContent = title;
@@ -309,8 +360,8 @@ function cancel() {
 }
 function edit() {
   cancel();
-  $('#stats').replaceChildren();
-  state('ready', 'Ready');
+  $('.examples [aria-current]')?.removeAttribute('aria-current');
+  state('ready', 'Preview');
   formula();
 }
 function select(next) {
@@ -327,7 +378,8 @@ function select(next) {
   edit();
 }
 function run() {
-  edit();
+  $('#stats').replaceChildren();
+  formula();
   function failed(reason) {
     cancel();
     state('error', 'Search failed', reason);
@@ -377,9 +429,16 @@ function run() {
     state('running', mode === 'independence' ? 'Checking rank…' : 'Searching…');
   } catch (error) { failed(error.message); }
 }
+$('form').onkeydown = event => {
+  if (event.target.tagName === 'TEXTAREA' && event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+    event.preventDefault();
+    if (!event.repeat) event.currentTarget.requestSubmit();
+  }
+};
 $('form').onsubmit = event => {
   event.preventDefault();
   if (!worker) return run();
+  if (mode === 'independence') return;
   paused = !paused;
   worker.postMessage(paused ? 'pause' : 'resume');
   state(paused ? 'paused' : 'running', paused ? 'Paused' : 'Searching…');
@@ -390,6 +449,7 @@ a.oninput = b.oninput = tuple.oninput = edit;
 for (const button of document.querySelectorAll('.modes button')) {
   button.onclick = () => { if (mode !== button.id) select(button.id); };
 }
+$('#why').append($('#help a').cloneNode(true));
 $('#about').onclick = () => $('#help').showModal();
 const phone = matchMedia('(max-width:640px)');
 function placeGuide() {
@@ -418,10 +478,10 @@ const tuples = [
 ];
 tuple.value = tuples[0][1];
 const comparisons = [
-  ['Hidden logarithm', 'difference', String.raw`\ln(304278004998+215157040700\sqrt{2})`, String.raw`3\ln(3363+2378\sqrt{2})`],
+  ['Hidden logarithm', 'difference', String.raw`\ln(304278004998 + 215157040700\sqrt{2})`, String.raw`3\ln(3363 + 2378\sqrt{2})`],
   ['Hidden integer', 'difference', String.raw`(99+70\sqrt{2})^{\log_{1+\sqrt{2}}(7)}`, '117648'],
-  ['Hidden fraction', 'difference', String.raw`\log_{19601+13860\sqrt{2}}(22619537+15994428\sqrt{2})`, '0'],
-  ['Euler’s conjecture', 'equality', '95800^4+217519^4+414560^4', '422481^4'],
+  ['Hidden fraction', 'difference', String.raw`\log_{19601 + 13860\sqrt{2}}(22619537 + 15994428\sqrt{2})`, '0'],
+  ['Euler’s conjecture', 'equality', '95800^4 + 217519^4 + 414560^4', '422481^4'],
   ['Fermat number', 'difference', '2^{32}', '641*6700417'],
 ];
 function examples(list) {
@@ -433,6 +493,7 @@ function examples(list) {
     button.onclick = () => {
       if (list) { tuple.value = args[0]; edit(); }
       else { a.value = args[1]; b.value = args[2]; select(args[0]); }
+      button.setAttribute('aria-current', 'true');
     };
     container.append(button);
   }
