@@ -3,8 +3,14 @@ use exp_eq::{certify, verify};
 fn round_trip(tuple: &str) -> String {
     let proof = certify(tuple).unwrap_or_else(|e| panic!("{tuple}: {e}"));
     let answer = verify(&proof).unwrap();
-    assert!(answer.contains("assuming Schanuel"));
-    assert!(answer.ends_with(tuple));
+    assert_eq!(
+        answer,
+        format!("Verified: algebraically independent over Q: {tuple}")
+    );
+    assert!(proof.contains("Schanuel's bound (Theorem 1.1"));
+    assert!(proof.ends_with(&format!(
+        "Conclusion: algebraically independent over Q: {tuple}"
+    )));
     proof
 }
 
@@ -12,8 +18,8 @@ fn round_trip(tuple: &str) -> String {
 fn powers_associate_to_the_right_and_every_prefix_is_proved() {
     for input in ["e, e^e, e^{e^e}", "e,e^e,e^e^e"] {
         let proof = round_trip(input);
-        assert_eq!(proof.matches("Schanuel on (").count(), 3);
-        assert!(proof.contains("Schanuel on (1, t1, t2): trdeg_Q Q(t1, t2, t3) >= 3"));
+        assert_eq!(proof.matches("Schanuel's bound on (").count(), 3);
+        assert!(proof.contains("Schanuel's bound on (1, t1, t2): trdeg_Q Q(t1, t2, t3) >= 3"));
         assert!(proof.contains("Jacobian rank 3 of (t1, t2, t3)"));
     }
 }
@@ -89,10 +95,10 @@ fn neither_narrative_nor_claim_can_override_the_mathematics() {
         proof.lines().take(6).collect::<Vec<_>>().join("\n"),
         proof.replacen(input, "e,e^2", 1),
         proof.replace(input, "e,e^2"),
-        proof.replace("assuming Schanuel", "unconditionally"),
+        proof.replace("Theorem 1.1", "Theorem 1.2"),
         proof.replace("algebraically independent", "algebraically dependent"),
         proof.replace("Q-linear rank 2", "Q-linear rank 1"),
-        proof.replace("Schanuel on (1, t1)", "Schanuel on (1, 2)"),
+        proof.replace("Schanuel's bound on (1, t1)", "Schanuel's bound on (1, 2)"),
         proof.replace("> rewrite 1 1", "> rewrite 1 -1"),
         proof.replace("> extend 1", "> extend 0"),
     ] {

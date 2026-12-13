@@ -73,10 +73,10 @@ assert.throws(() => solve('generate', '2;sin;1;1'), /operations/);
 
 const tower = 'e, e^e, e^{e^e}';
 const certificate = solve('certify', tower);
-assert.match(certificate, /Schanuel on \(1, t1, t2\): trdeg_Q Q\(t1, t2, t3\) >= 3/);
-assert.equal(solve('verify', certificate), `Verified assuming Schanuel: algebraically independent over Q: ${tower}`);
+assert.match(certificate, /Schanuel's bound on \(1, t1, t2\): trdeg_Q Q\(t1, t2, t3\) >= 3/);
+assert.equal(solve('verify', certificate), `Verified: algebraically independent over Q: ${tower}`);
 assert.throws(() => solve('verify', certificate.replace('> rewrite 1 1', '> rewrite 1 2')), /false rewrite identity/);
-assert.throws(() => solve('verify', certificate.replace('assuming Schanuel', 'unconditionally')), /does not match/);
+assert.throws(() => solve('verify', certificate.replace('Theorem 1.1', 'Theorem 1.2')), /does not match/);
 assert.throws(() => solve('verify', ''), /missing tuple/);
 assert.throws(() => solve('certify', String.raw`e+\sqrt{2}`), /unsupported/);
 assert.throws(() => solve('certify', 'e,e^2'), /dependent tuple/);

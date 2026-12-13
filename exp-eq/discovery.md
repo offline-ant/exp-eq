@@ -37,7 +37,7 @@ cargo run --release -- --reduce '\log_{16}4, \log_4{33}, \log_{33}{16}' 'x1*x2*x
 cargo run --release -- --reduce 'e^2, e^3, e^5' 'x1*x2=x3'
 ```
 
-In **Relations**, enter the second argument under **Check an identity**.
+Select **Check identity** and enter the second argument in the polynomial field.
 It uses [polynomial notation](src/structure/query.rs), not TeX: integers,
 `x1`, `x2`, …, `+ - * / ^`, parentheses or braces. Write `*` explicitly.
 Divisors must be nonzero constants and exponents nonnegative integers.
@@ -72,9 +72,9 @@ cargo run --release -- --discover 'e^2, e^3, e^5' 2
 Supply a list or use `[lo..hi]` to insert each unsigned integer in an
 inclusive range. Ranges vary independently, rightmost fastest. The limit
 is 64 entries before removing duplicate values. The first spelling of each
-value is retained and the distinct entries are numbered from one. **Replay**
-loads the entries of a match in order, renumbered from one. Press **Solve**
-to find their full ideal.
+value is retained and the distinct entries are numbered from one.
+**Replay & check** renumbers just the entries of a match from one and
+checks the equation. Choose **All relations** to find their full ideal.
 
 The last argument caps total degree: add the exponents within each term
 and take the largest sum. First the solver reports one equation
@@ -87,7 +87,7 @@ higher-degree relations exist.
 
 ## Generating expressions from seeds
 
-Choose **Discover → Generate: 2, 3, 5** or run:
+Choose **Generate** and enter `2,3,5` with the default settings or run:
 
 ```sh
 cargo run --release -- --generate '2,3,5' '+,*,/,ln,exp,sqrt' 3 2
@@ -98,7 +98,7 @@ The second search builds $2\cdot3$ at depth one, then takes its logarithm
 at depth two. The result $\ln(2)+\ln(3)-\ln(2\cdot3)=0$ has total degree
 **one** in the three logarithms. Depth counts layers of operations, not
 polynomial degree. Each match has its own labels. **Replay & check** sends
-the tuple and polynomial to [Relations](#checking-an-identity).
+the tuple and polynomial to [Check identity](#checking-an-identity).
 
 The [generator](src/structure/generate.rs) takes up to 12 seeds (256 bytes
 after range expansion), a nonempty selection of the six operations above,
@@ -125,7 +125,7 @@ This is a **sample**, not the complete family search:
    subtuples. A nonzero remainder does not rule out a power in that ideal.
    For instance, the search can return $e^2 e^3=e^5$.
 
-**Search method & bounds** gives the sampling limits and the number of
+**Search bounds & report** gives the sampling limits and the number of
 candidates tested. These limits do not bound the time or memory needed
 for individual field calculations. No matches does **not** imply that
 the generated values are independent.
@@ -133,12 +133,11 @@ the generated values are independent.
 ## Checking a modular certificate
 
 Polynomial division explains a proposed identity. A modular certificate
-in a report proves that the listed basis elements are algebraically
-independent, given Schanuel’s bound. It establishes a **lower** bound
-on the transcendence degree. It does not
-establish that any equation holds. **Create certificate** produces a
-[separate file](certificates.md) for a different claim: independence of
-the **entire** input tuple, checked from its original expressions.
+proves linear independence of the listed logarithms over the rationals.
+Schanuel’s bound then gives algebraic independence, hence a **lower**
+bound on the transcendence degree. **Create certificate** produces a
+[separate file](certificates.md) for the **entire** input tuple, checked
+from its original expressions.
 
 Relations, identity checks and family searches can print a modular
 certificate when each basis entry is a natural logarithm of a positive
@@ -179,7 +178,7 @@ $\ln 6=\ln 2+\ln 3$ accounts for the third entry.
    $w^k=a_i^{(p-1)/q}\pmod p$.
 5. Check that the matrix has full column rank **modulo $q$**. The
    [WebAssembly test](tests/wasm.mjs) does this independently for the
-   [27 logarithms](../README.md#try-it-27-logarithms-one-relation).
+   [27 logarithms](../README.md#27-logarithms-one-relation).
 
 Why does this work? A nontrivial rational relation among the logs would
 give integers $m_i$ with gcd one such that $\prod_i a_i^{m_i}=1$. Reduction
@@ -188,9 +187,8 @@ a generator is needed, and all factors are invertible. The character turns
 each product into a sum modulo $q$. Thus the exponent vector lies in the
 matrix kernel. Full rank would force every $m_i$ to be divisible by $q$,
 contradicting gcd one.
-This part uses no transcendence result. Since the exponentials $a_i$ are
-algebraic, Schanuel’s bound now forces the logarithms themselves to be
-algebraically independent.
+Since the exponentials $a_i$ are algebraic, Schanuel’s bound now forces
+the logarithms themselves to be algebraically independent.
 
 ### Why change the order?
 
@@ -203,13 +201,13 @@ Every good quadratic character therefore gives the same entry for these
 two columns. The search reaches rank 25. More primes cannot give rank 26
 at this order. Cubic characters do give rank 26.
 
-Try **Relations → Order 11**. The argument in `\ln(2^{210})` is a square,
+Select **Relations** and enter `\ln(2^{210})`. The argument is a square,
 a cube, a fifth power and a seventh power. At $p=23$ the prime divisors
 of $p-1$ are 2 and 11. Order 11 succeeds before order 7 even occurs.
 
 The solver scans reduction primes $p$ in increasing order and keeps a
 **separate matrix** for each prime order $q$ dividing $p-1$. Never add
-ranks across orders. **Proof** shows the successful matrix and ranks
+ranks across orders. **Full report** shows the successful matrix and ranks
 observed so far at smaller orders. A low rank alone does not establish
 dependence. To [recover a relation](structure.md#recover-exponents-from-finite-fields),
 the solver combines residues across orders and verifies the result exactly.

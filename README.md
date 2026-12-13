@@ -7,21 +7,57 @@ unknowns.
 
 [Download the standalone calculator](https://github.com/offline-ant/exp-eq/raw/refs/heads/main/docs/index.html)
 or open `docs/index.html` from a checkout. It runs offline in the browser.
-Pick an example, press **Solve**, then open **Proof** for the method and any
-certificates. **Stop** cancels the calculation.
+Select an example to run it, or enter a number, equation, list or range
+and press **Solve**. Open **Full report** for details. **Stop** cancels
+the calculation.
 
-| Question | Use | Example |
-| --- | --- | --- |
-| Is a number algebraic or transcendental? What exponential arguments does it need? | **Analyze** | `e+\sqrt{2}` or two expressions to subtract |
-| Which polynomial equations hold among these numbers? | **Relations** | `\ln(2), \ln(3), \ln(6)` |
-| Can I express a target using only rational arithmetic on these constants? | **Express** | Given `e^2, e^3`, recover `e` |
-| Which identities hold through a given degree? | **Discover** | `\ln([2..28]+\sqrt{2})`, total degree 1 |
-| What if I have only starting values, not a family? | **Discover → Generate from seeds** | `2, 3, 5`, depth 3, degree 2 |
-| Can I check an independence proof without the solver? | **Relations → Create certificate** | `e, e^e, e^{e^e}` |
+## Two questions from the literature
 
-## Try it: 27 logarithms, one relation
+**Four exponentials.** Put $t=\log_2 3$. Then $2^t=3$. Must $3^t$ be
+transcendental? **Yes.** This is a [case of the four exponentials theorem](https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf#page=56).
 
-Choose **Discover → 27 logarithms**. Write $L_k=\ln(k+\sqrt{2})$ for
+Write $a=\ln 2$ and $b=\ln 3$. Unique factorization makes $a,b$ linearly
+independent over $\mathbb Q$. Since their exponentials are rational,
+[Schanuel’s bound](references/schanuel.tex) makes $a,b$ algebraically
+independent. Thus $a,b,b^2/a$ are linearly independent: multiply a proposed
+relation by $a$ to get a polynomial in $a,b$. Applying the bound again
+gives transcendence degree three for $\mathbb Q(a,b,3^t)$, since
+$3^t=\exp(b^2/a)$. Choose **Create certificate** to
+[check the argument without the solver](exp-eq/certificates.md).
+
+**Seven terms.** For fast logarithms, write
+$a(n)=\tfrac12\ln((n+1)/(n-1))$. Large $n$ gives fast convergence of
+the series for $\operatorname{arctanh}(1/n)$. Can the seven terms with
+$n=28799,57121,62425,74359,246401,388961,672281$ span the logarithms of
+the first seven primes over the rationals?
+
+[Johansson](https://mathoverflow.net/a/426179) points out one dependency.
+The calculator finds **rank four**. Here is a short check. In the
+order above, three of the returned identities give
+
+$$x_5=x_2-x_4,\qquad x_6=x_3-x_4,\qquad x_7=x_2-x_3.$$
+
+Double each equation and exponentiate to check it by rational arithmetic.
+For the first four terms, take the exponents of the primes $7,5,13,11$
+in $(n+1)/(n-1)$, modulo two. The four rows are
+
+$$\begin{pmatrix}1&0&0&0\\1&1&0&0\\0&0&1&0\\0&1&0&1\end{pmatrix}.$$
+
+This matrix is invertible. Any primitive integer relation on the first
+four terms would have all coefficients even, a contradiction. So the
+seven terms cannot span seven independent prime logarithms. The solver
+gets the same lower bound by [modular characters](exp-eq/discovery.md#checking-a-modular-certificate),
+without factoring the arguments.
+
+**Fast ln 2** uses four terms that span the logarithms of the first
+**four** primes. The calculator recovers the coefficients of
+[Zare’s formula](https://mathoverflow.net/a/125687):
+
+$$\ln 2=144a(251)+54a(449)-38a(4801)+62a(8749).$$
+
+## 27 logarithms, one relation
+
+Choose **27 logarithms**. Write $L_k=\ln(k+\sqrt{2})$ for
 $2\le k\le28$. The calculator labels these `x1` through `x27`, so `x1` is
 $L_2$. It finds
 
@@ -45,8 +81,7 @@ For a fixed family, Discover guarantees coverage through the requested degree.
 
 The same search can **recover** a relation. It combines modular information
 using the Chinese remainder theorem, reconstructs the exponent ratios and
-checks the product exactly. Try **Relations → Order 11** to see why no
-fixed list of character orders suffices.
+checks the product exactly.
 
 [Check a certificate](exp-eq/discovery.md#checking-a-modular-certificate) ·
 [Why change the order?](exp-eq/discovery.md#why-change-the-order) ·
@@ -54,31 +89,26 @@ fixed list of character orders suffices.
 
 ## What the results mean
 
-- **Analyze** finds the [minimum exponential space](exp-eq/structure.md)
-  for a number or a difference. It minimizes the space of arguments, not
-  the length of a formula. Dimension zero means algebraic over the rationals.
+- For a number or a difference, the solver finds the
+  [minimum exponential space](exp-eq/structure.md). It minimizes the space
+  of arguments, not the length of a formula. Dimension zero means algebraic
+  over the rationals.
 - **Relations** gives a largest algebraically independent subset and
-  generators for all polynomial identities over the rationals. Enter an
-  equation to see a [division certificate](exp-eq/discovery.md#checking-an-identity)
+  generators for all polynomial identities over the rationals. Select
+  **Check identity** to see a [division certificate](exp-eq/discovery.md#checking-an-identity)
   and whether identities on smaller lists suffice.
 - **Express** distinguishes membership in the available field from being
   algebraic over it. Given only $e^2$, the target $e$ has degree two.
   Add $e^3$ and [a quotient suffices](exp-eq/README.md#express).
-- **Discover** searches a list or family. **Replay** sends the entries in a
-  match to Relations for analysis without a degree cap. **Generate from seeds**
+- **Discover** searches a list or family. **Replay & check** tests a
+  match on just the entries it uses. **Generate**
   [samples expressions](exp-eq/discovery.md#generating-expressions-from-seeds)
   and ranks exact identities. It does not search exhaustively.
 
-For a proof you can take away, select **Relations → Exponential tower**,
-then **Create certificate** and **Download certificate**. **Verify file**
-checks the claim in the file. The [standalone checker](exp-eq/certificates.md)
-does the same without building the solver.
-
-The field algorithm uses Schanuel’s bound. A modular certificate proves a
-specific independence claim, not the bound itself. The Rust implementation
-is not formally verified. Large calculations can exhaust time or memory.
+The field algorithm uses [Schanuel’s bound, Theorem 1.1](references/schanuel.tex).
+The Rust implementation is not formally verified. Large calculations can
+exhaust time or memory.
 
 [Input, CLI and browser build](exp-eq/README.md) ·
 [Relation discovery](exp-eq/discovery.md) ·
-[Schanuel preprint](references/schanuel.tex) ·
 [Background on the real exponential field](https://arxiv.org/abs/2603.08365v3)

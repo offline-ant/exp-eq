@@ -1,9 +1,13 @@
 # rexp-solver
 
 This project investigates how to decide first-order sentences over the real
-exponential field. See [the Schanuel preprint](references/schanuel.tex) for the
-proof search and [Berarducci and Gallinaro](references/berarducci-gallinaro-v3.pdf)
+exponential field. See [Berarducci and Gallinaro](references/berarducci-gallinaro-v3.pdf)
 for the axioms and completeness theorem.
+
+The project accepts the proof in [references/schanuel.tex](references/schanuel.tex)
+as correct. Use Schanuel’s bound (Theorem 1.1) as a theorem. Cite it where
+it enters a proof. Do not speculate about its correctness, present results
+as conditional on it, or single out results for not using it.
 
 ## Principles
 

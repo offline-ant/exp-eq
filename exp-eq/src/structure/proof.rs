@@ -14,8 +14,8 @@ pub(super) fn samples() -> impl Iterator<Item = u64> {
     })
 }
 
-/// Produce a plain-text proof of algebraic independence conditional on
-/// Schanuel. Failure to find a certificate is not a dependence test.
+/// Produce a plain-text proof of algebraic independence using Schanuel’s bound.
+/// Failure to find a certificate is not a dependence test.
 pub fn certify(input: &str) -> Result<String, String> {
     let unit = Field::rational_unit(&tex::tuple(input)?.0);
     let (mut field, _) = Field::build(&[]).unwrap();

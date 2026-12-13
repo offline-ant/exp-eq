@@ -19,8 +19,12 @@ fractions, not decimals. The [parser](src/tex.rs) accepts:
 Use braces for compound exponents and parentheses for function arguments.
 For example, `\ln e^2` means `\ln(e^2)`, not `\ln(e)^2`. `Undefined` means
 that a subexpression is outside its domain, even if it would cancel. Syntax
-errors are separate. The optional identity in Relations uses a different
-[polynomial syntax](discovery.md#checking-an-identity).
+errors are separate. **Check identity** uses a different
+[polynomial syntax](discovery.md#checking-an-identity) for its second field.
+
+In the browser, **Automatic** classifies one number, compares the sides
+of an equation, finds relations in a comma-separated list or searches a
+family containing a range. Select another operation to override that choice.
 
 ## Analyze
 
@@ -31,8 +35,8 @@ cargo run -- --difference '2^{\log_3 2} = 3^{\log_2 3}'
 cargo run -- 'e^{\ln(2)+\ln(3)} = 6'
 ```
 
-`difference(input)` takes `A` or `A = B`. In the browser give each side its
-own field. The target is `A` if B is blank, otherwise `A − B`.
+`difference(input)` takes `A` or `A = B`. To classify `A − B` in the
+browser, choose **Analyze a difference** and enter `A = B` in one field.
 
 - **Exponential dimension** is the dimension of the smallest rational space
   of arguments [defined here](structure.md). Zero means algebraic; positive
@@ -46,7 +50,7 @@ own field. The target is `A` if B is blank, otherwise `A − B`.
   root `z` of a minimal polynomial `P` with denominators cleared, the signs
   of `P′(z), P″(z), …` identify the real root (Thom encoding).
 
-**Equality only**, the default CLI command, calls `equality(input)`. It
+An equation in **Automatic** or the default CLI calls `equality(input)`. It
 requires both sides and tests whether the difference is zero without
 computing a minimal polynomial. The verdict is `Equal`, `Not equal` or
 `Undefined`.
@@ -89,9 +93,9 @@ cargo run -- --discover '\ln([2..28]+\sqrt{2})' 1
 cargo run --release -- --generate '2,3,5' '+,*,/,ln,exp,sqrt' 3 2
 ```
 
-**Relations** calls `relations(input)` for the full relation ideal. Fill in
-**Check an identity** to call `reduce(input, polynomial)` instead. **Discover**
-calls `discover(family, degree)`. Select **Generate from seeds** for
+**Relations** calls `relations(input)` for the full relation ideal. Choose
+**Check identity** to call `reduce(input, polynomial)` instead. **Discover**
+calls `discover(family, degree)`. Select **Generate** for
 `generate(seeds, operations, depth, degree)`. Only the fixed family has
 a coverage guarantee. The [discovery guide](discovery.md) explains both
 searches and their limits.
@@ -103,8 +107,8 @@ For dependent tuples `relation` gives a minimum total degree and a primitive
 integer polynomial of that degree. For independent tuples it is `None`.
 One independent number is transcendental.
 
-**Create certificate** calls `certify(tuple)`. **Verify file** calls
-`verify(text)`, not the solver. See [independence proofs](certificates.md)
+**Create certificate** calls `certify(tuple)`. **Guide & tools → Verify
+certificate file** calls `verify(text)`, not the solver. See [independence proofs](certificates.md)
 for CLI commands, supported expressions and the separate verifier build.
 
 ## Standalone page
@@ -114,10 +118,11 @@ embeds WebAssembly, runs calculations in a worker and displays formulas with
 MathML. Only on `roelof.solar` does it load the site's activity script;
 expressions and results stay in the browser.
 
-Press **Solve** or Enter. **Stop**, edits, mode changes and example buttons
-cancel the worker. **Multiplication dots** changes only the display. The
-page keeps dots where juxtaposition could be misread, as in `2*3`. **Copy**
-includes the complete text report, including any modular certificate.
+Press **Solve** or Enter. **Stop**, edits and operation changes cancel the
+worker. Selecting an example loads and runs it. **Guide & tools →
+Multiplication dots** changes only the display. The page keeps dots where
+juxtaposition could be misread, as in `2*3`. **Copy** includes the full
+report and any modular certificate.
 
 Rebuild after changing Rust or the [page template](page.html):
 

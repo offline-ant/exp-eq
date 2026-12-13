@@ -1,14 +1,13 @@
 # Checking algebraic independence without the solver
 
-A certificate claims that **no nonzero polynomial with rational coefficients**
-vanishes on the tuple in the file, assuming [Schanuel’s bound](../references/Schanuel.lean)
-over the reals. The checker verifies the use of this assumption. It does
-not prove Schanuel’s conjecture.
+A certificate proves that **no nonzero polynomial with rational coefficients**
+vanishes on the tuple in the file. The checker verifies each application
+of [Schanuel’s bound, Theorem 1.1](../references/schanuel.tex).
 
-In **Relations**, select **Exponential tower**, then **Create certificate**.
-Read the steps under **Proof** or choose **Download certificate**.
-**Verify file** works offline and checks the tuple in the file, not the
-current input box. Compare the verified tuple with the one you intended.
+Select **Waldschmidt’s pair**, then **Create certificate**. Read the
+**Schanuel’s bound** or choose **Download certificate**. Open **Guide & tools**
+and select **Verify certificate file**. This works offline and checks the
+tuple in the file, not the input box. Compare it with the tuple you intended.
 
 From `exp-eq/`:
 
@@ -25,6 +24,19 @@ shares the input parser, exact arithmetic and real interval bounds with
 the solver. This is independence from the search, not a second implementation
 of those primitives or a machine-checked proof of their correctness.
 
+## Example: Waldschmidt’s pair
+
+In his [2021 lectures, slide 30](https://webusers.imj-prg.fr/~michel.waldschmidt/articles/pdf/IntroductionTranscendentalNumbersPart8.pdf#page=30),
+Michel Waldschmidt asked whether $\ln 2$ and $2^{\ln 2}$ are algebraically
+independent. Two applications of Schanuel’s bound suffice:
+
+1. Set $x=\ln 2$. Since $x\ne0$ and $\exp(x)=2$, the bound forces $x$
+   to be transcendental.
+2. Now $x,x^2$ are linearly independent over the rationals. The field of
+   these arguments and their exponentials is $\mathbb Q(x,2^{\ln 2})$.
+   The bound gives transcendence degree at least two, so the two generators
+   are algebraically independent.
+
 ## Example: three exponentials
 
 Write $t_1=e$, $t_2=\exp(t_1)$ and $t_3=\exp(t_2)$.
@@ -37,8 +49,8 @@ Write $t_1=e$, $t_2=\exp(t_1)$ and $t_3=\exp(t_2)$.
 3. Thus $1,t_1,t_2$ are linearly independent over the rationals. Schanuel
    gives transcendence degree at least three for $\mathbb Q(t_1,t_2,t_3)$.
 
-Repeated subexpressions in the input need no new assumption. The proof
-rewrites them in terms of generators already checked.
+The proof rewrites repeated subexpressions in terms of generators
+already checked.
 
 ## What the checker validates
 

@@ -12,7 +12,7 @@ as a positive root of a product. Call `U` admissible if
 1. `trdeg F(U) = dim U`, and
 2. `D` is algebraic over `F(U)`.
 
-All transcendence degrees are over `Q`. The [Schanuel bound](../references/Schanuel.lean)
+All transcendence degrees are over `Q`. [Schanuel’s bound, Theorem 1.1](../references/schanuel.tex)
 gives `trdeg F(U) ≥ dim U`.
 
 ## Why a global minimum exists
@@ -238,8 +238,7 @@ same result to the independent prefix. Infinitely many orders contribute
 correct ratios, so $M$ grows without bound. The true ratios eventually
 reconstruct at every step. Their fixed exact product then fits the growing
 allowance. This argument needs neither the exceptional orders nor a bound
-on the relation coefficients. Schanuel's bound enters the surrounding field
-construction, not this decision for positive algebraic numbers.
+on the relation coefficients.
 
 This is termination with unbounded resources. The implementation uses
 32-bit reduction primes, a table of length $p$ and arbitrary-precision
