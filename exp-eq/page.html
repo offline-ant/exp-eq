@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Exponential solver · exp-eq</title>
-<meta name="description" content="Compare real constants, find exact differences and test algebraic independence in your browser.">
+<meta name="description" content="Compare real constants, test algebraic independence and discover exact polynomial identities in your browser.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23155445'/%3E%3Cpath d='M5 24Q22 24 26 5' stroke='white' stroke-width='2' fill='none'/%3E%3Ccircle cx='21' cy='17' r='3' fill='%23ffac65'/%3E%3C/svg%3E">
 <style>
 :root {
@@ -18,7 +18,7 @@
 [hidden] {display:none!important}
 body,h1,h2,p {margin:0}
 body {max-width:960px}
-button,textarea {font:inherit; color:inherit}
+button,select,textarea {font:inherit; color:inherit}
 button {cursor:pointer; background:none; padding:0 10px; min-height:44px; border:0; border-radius:8px; font-size:14px; font-weight:550; display:inline-flex; align-items:center; justify-content:center; gap:7px}
 button:hover {color:var(--green); background:var(--soft)}
 :focus-visible {outline:3px solid #309572; outline-offset:2px}
@@ -35,7 +35,13 @@ header nav,#guide {color:var(--muted)}
 .modes button[aria-pressed=true] {color:var(--green); font-weight:650}
 .modes button[aria-pressed=true]::after {content:""; position:absolute; inset:auto 0 -1px; border-radius:3px; height:3px; background:currentColor}
 form {display:grid; grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr) auto; gap:12px; align-items:center; padding:22px var(--inset) 24px}
-#tuple-label {grid-column:1/4}
+#tools {grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; font-size:14px; color:var(--muted)}
+#tools label {flex-direction:row; align-items:center; gap:10px; color:var(--ink)}
+#tools select {min-height:44px; padding:0 6px; border-radius:8px; border:1px solid #81ab99; background:white; color:var(--green)}
+#hint {flex:1 1 32ch}
+#list {grid-column:1/4; display:flex; flex-wrap:wrap; gap:12px}
+#list label {flex:1 1 260px; min-width:0}
+#list #cap {flex:0 1 140px}
 label {display:flex; flex-direction:column; gap:6px; align-self:stretch; font-size:14px; font-weight:600}
 textarea {display:block; resize:none; width:100%; min-height:48px; max-height:12em; flex:auto; padding:11px 12px; border:1px solid #a9bbb6; border-radius:8px; font:16px/24px var(--mono); background:white; box-shadow:0 1px 3px #162e2c06}
 textarea:hover {border-color:#68877e}
@@ -54,9 +60,9 @@ textarea:focus {border-color:var(--green); outline:3px solid #0b765721; outline-
 .result-head {min-height:44px; color:var(--green)}
 [data-state=error] .result-head {color:inherit}
 [data-state=ready] .result-head {color:var(--muted)}
-#status {display:flex; align-items:center; gap:7px; font-size:14px; font-weight:600}
+#status {display:flex; min-width:0; align-items:center; gap:7px; font-size:14px; font-weight:600}
 [data-state=ready] #status svg {display:none}
-#copy {margin-right:-10px}
+#copy {margin-right:-10px; flex:none}
 #display {font:clamp(26px,4vw,34px) var(--serif); overflow:auto; min-width:0; min-height:48px; padding:3px 0 6px; display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px}
 #display math {flex:none}
 #display .answer {color:var(--green); font-weight:bold}
@@ -66,8 +72,8 @@ textarea:focus {border-color:var(--green); outline:3px solid #0b765721; outline-
 #why {color:var(--green)}
 a {color:var(--green); text-underline-offset:3px}
 #why a {display:inline-block; margin-top:8px; font-size:14px}
-#why summary {width:fit-content; padding:11px 6px; margin-left:-6px; min-height:44px; border-radius:6px; cursor:pointer; font-size:14px; font-weight:650}
-#why summary:hover {background:#d6eae0}
+summary {color:var(--green); width:fit-content; padding:11px 6px; margin-left:-6px; min-height:44px; border-radius:6px; cursor:pointer; font-size:14px; font-weight:650}
+summary:hover {background:#d6eae0}
 .reason {white-space:pre-line; color:inherit}
 #why .reason {color:var(--ink); padding-bottom:2px}
 #progress {position:absolute; bottom:0; height:3px; inset-inline:10px; background:#cee5da; overflow:hidden}
@@ -78,6 +84,17 @@ a {color:var(--green); text-underline-offset:3px}
 #details p {overflow-wrap:anywhere; color:var(--muted)}
 #details .math {display:flex; flex-wrap:wrap; gap:4px 12px; align-items:center; font:clamp(16px,4.7vw,21px) var(--serif); margin:6px 0; overflow:auto}
 #details math {flex:none}
+#details button {font-size:13px; color:var(--green); border:1px solid #9abfb1; background:#ffffff7a; min-height:36px}
+#details button:hover {background:white; border-color:var(--green)}
+#details .row {display:flex; align-items:center; flex-wrap:wrap; gap:4px 12px; margin-block:6px}
+#details .row .math {min-width:0; max-width:100%}
+#details .row button {margin-left:auto}
+#details .row strong {font:600 14px var(--mono); color:var(--green)}
+#details details {border-top:1px solid #15634826; margin-top:8px}
+#details details[open] {padding-bottom:4px}
+#details p + p {margin-top:5px}
+#details .keys {font-size:17px; column-gap:22px}
+#details .joint {color:var(--green); font-weight:600; margin-block:6px}
 .examples {display:flex; flex-wrap:wrap; gap:8px; padding:22px var(--inset)}
 .examples h2 {flex-basis:100%; font-size:14px; font-weight:600; color:var(--muted)}
 .examples button {font-size:13px; font-weight:500; border:1px solid var(--line); padding-inline:13px; background:white; min-height:38px}
@@ -89,7 +106,7 @@ dialog::backdrop {background:#0e29244d}
 dialog p {margin-top:12px; font-size:15px; color:var(--muted)}
 dialog code {font:14px/1.7 var(--mono); color:var(--green); overflow-wrap:anywhere}
 .close {width:44px}
-@media (pointer:coarse) {.examples button {min-height:44px}}
+@media (pointer:coarse) {.examples button,#details button {min-height:44px}}
 @media (max-width:640px) {
   header {gap:2px; padding-block:10px 2px}
   header nav {margin-right:-4px}
@@ -97,10 +114,12 @@ dialog code {font:14px/1.7 var(--mono); color:var(--green); overflow-wrap:anywhe
   h1 svg {width:28px; height:28px}
   #about {font-size:13px; padding-inline:4px}
   #about .icon {display:none}
-  .modes {gap:16px; justify-content:space-between}
-  .modes button {font-size:14px; min-height:44px}
+  .modes {gap:4px; justify-content:space-between}
+  .modes button {font-size:clamp(12px,3.55vw,14px); min-height:44px}
   form {grid-template-columns:minmax(0,1fr) 44px; gap:12px 10px; padding-block:16px}
-  #tuple-label,.actions {grid-column:1/-1}
+  #list,.actions {grid-column:1/-1}
+  #tools select {font-size:16px}
+  #list #cap {flex-grow:1}
   .actions {display:flex; gap:12px; margin:2px 0 0}
   #guide {padding-inline:6px}
   #run {flex:1}
@@ -112,8 +131,7 @@ dialog code {font:14px/1.7 var(--mono); color:var(--green); overflow-wrap:anywhe
 }
 @media (max-width:360px) {
   :root {--inset:12px}
-  .modes {gap:6px}
-  .modes button,.examples button {font-size:13px}
+  .modes button {letter-spacing:-.02em}
   #about {font-size:12px}
 }
 </style>
@@ -139,12 +157,26 @@ dialog code {font:14px/1.7 var(--mono); color:var(--green); overflow-wrap:anywhe
     <button id="difference" aria-pressed="true">Difference</button>
     <button id="equality" aria-pressed="false">Equality</button>
     <button id="independence" aria-pressed="false">Independence</button>
+    <button id="discovery" aria-pressed="false">Discover</button>
   </div>
   <form autocomplete="off">
+    <div id="tools" hidden>
+      <label>Task<select id="task" aria-describedby="hint">
+        <option value="relations">All relations</option>
+        <option value="reduce">Identity check</option>
+        <option value="discover">Family search</option>
+        <option value="laws">Universal laws</option>
+      </select></label>
+      <span id="hint"></span>
+    </div>
     <label>Expression A<textarea rows="1" id="a" required spellcheck="false" autocapitalize="off">e^{1+\ln(3)}+\sqrt{2}</textarea></label>
     <button type="button" title="Swap expressions" aria-label="Swap expressions" id="swap"><svg class="icon" viewBox="0 0 24 24"><path d="M3 8H21L16 3M21 16H3L8 21"/></svg></button>
     <label>Expression B<textarea rows="1" id="b" required spellcheck="false" autocapitalize="off">e^{1+\ln(2)}</textarea></label>
-    <label id="tuple-label" hidden>Expressions, separated by commas<textarea rows="1" id="tuple" required disabled spellcheck="false" autocapitalize="off"></textarea></label>
+    <div id="list" hidden>
+      <label><span id="tuple-label">Expressions, separated by commas</span><textarea rows="1" id="tuple" required disabled spellcheck="false" autocapitalize="off"></textarea></label>
+      <label hidden><span id="poly-label">Polynomial or equation</span><textarea rows="1" id="polynomial" placeholder="x1*x2 = x3" required disabled spellcheck="false" autocapitalize="off">x1*x2*x3 = 1</textarea></label>
+      <label id="cap" hidden>Max total degree<textarea rows="1" id="degree" inputmode="numeric" required disabled>2</textarea></label>
+    </div>
     <div class="actions">
       <button id="run" type="submit"><span>Solve</span><svg class="icon"><use href="#arrow"/></svg></button>
     </div>
@@ -164,6 +196,10 @@ dialog code {font:14px/1.7 var(--mono); color:var(--green); overflow-wrap:anywhe
   </section>
   <section class="examples"><h2>Examples</h2></section>
 </main>
+<dialog id="manual" aria-labelledby="manual-title">
+  <div class="modal-title"><h2 id="manual-title">Copy result</h2><button class="close" aria-label="Close"><svg class="icon"><use href="#close"/></svg></button></div>
+  <textarea readonly rows="8" aria-label="Full report"></textarea>
+</dialog>
 <dialog id="help" aria-labelledby="help-title">
   <div class="modal-title"><h2 id="help-title">How it works</h2><button class="close" aria-label="Close"><svg class="icon"><use href="#close"/></svg></button></div>
   <p><strong>Difference</strong> computes A − B. Dimension counts the fewest independent exponential arguments needed to describe the answer up to algebraic operations. Dimension zero means the answer is algebraic over the rationals.</p>
@@ -171,15 +207,25 @@ dialog code {font:14px/1.7 var(--mono); color:var(--green); overflow-wrap:anywhe
   <p>For degree above one, the answer is a real root z of P. The signs of P′(z), P″(z) and so on, in order, identify that root uniquely.</p>
   <p><strong>Equality</strong> tests whether A − B is exactly zero. A close numerical match never proves equality.</p>
   <p><strong>Independence</strong> tests whether a nonzero polynomial with rational coefficients vanishes on the list. The transcendence degree counts how many entries can be algebraically independent. For one number, independence means transcendence.</p>
-  <p>All three calculations use Schanuel’s bound to build an exact field from the inputs. Large calculations can take a long time or exhaust memory. Stop cancels the calculation.</p>
+  <p>A transcendence basis is a largest independent subset. A witness has minimum <em>total</em> degree: add the exponents of the variables in each term, then take the largest sum. There can be several such witnesses.</p>
+  <p><strong>All relations</strong> finds every polynomial identity over the rationals for these constants. Every identity is a sum of polynomial multiples of the generators g₁, g₂, … (the relation ideal).</p>
+  <p>Each entry outside the basis also has a minimal polynomial over the basis field, shown with denominators cleared. Its degree counts powers of that entry alone. Successive derivative signs in that entry identify the real root. These individual equations need not generate all relations.</p>
+  <p>The <strong>subtuple ideal</strong> consists of polynomial combinations of identities on smaller lists. A relation outside it needs the whole list in this sense, even if a power of it belongs.</p>
+  <p><strong>Identity check</strong> subtracts the right side from the left to form P, then divides by the generators. The certificate is P = normal form + Σ qᵢgᵢ. The normal form is zero exactly when the identity holds.</p>
+  <p><strong>Family search</strong> removes duplicate values and finds dependent sets with no dependent proper subset. It then adds any equations needed to generate every identity up to the total degree cap. Higher degrees can reveal more.</p>
+  <p><strong>Universal laws</strong> finds all polynomial identities that hold for every choice of positive variables where the functions are defined. A particular choice of constants may satisfy extra relations.</p>
+  <p>Calculations on constants use Schanuel’s bound to build an exact field. Large calculations can take a long time or exhaust memory. Stop cancels the calculation.</p>
   <p><a href="https://raw.githubusercontent.com/openai/math/main/preprints/Schanuels-conjecture-December-11-2026/paper.pdf#page=1" target="_blank" rel="noopener noreferrer">OpenAI, <cite>Schanuel’s conjecture</cite>, Theorem 1.1 (PDF)</a></p>
 </dialog>
 <dialog id="syntax" aria-labelledby="syntax-title">
   <div class="modal-title"><h2 id="syntax-title">TeX syntax</h2><button class="close" aria-label="Close"><svg class="icon"><use href="#close"/></svg></button></div>
-  <p>Enter constants without <code>$</code> signs, variables or an equals sign. Use integers or fractions rather than decimals.</p>
-  <p><strong>Independence</strong> takes one constant or a comma-separated list, such as <code>\ln(\ln(2)), \sqrt{2}</code>.</p>
+  <p>Omit <code>$</code> signs. Enter one constant on each side in Difference and Equality. Use integers or fractions rather than decimals.</p>
+  <p><strong>Independence</strong> and <strong>All relations</strong> take one constant or a list, such as <code>\ln(\ln(2)), \sqrt{2}</code>. Entries are numbered x1, x2, … from the left.</p>
+  <p><strong>Identity check</strong> takes the same list and a plain polynomial, such as <code>(x1-x2)^2-8</code> or <code>x1*x2 = x3</code>. Use explicit <code>*</code>, nonnegative integer powers and only constant divisors. No equals sign means “equals zero”.</p>
+  <p><strong>Family search</strong> accepts lists and inclusive integer ranges, such as <code>\ln([1..20]+\sqrt{5})</code>. Two ranges give all pairs: <code>\log_{[2..3]}([13..15])</code>. Use at most 64 entries before duplicates are removed.</p>
+  <p><strong>Universal laws</strong> takes functions of positive free variables a, b, c, … (not e). Use explicit <code>*</code>, rational operations, integer powers and logs of monomials. Exponentials accept integer linear combinations, e.g. <code>\exp(2*a-b+\ln c)</code>.</p>
   <p><strong>Arithmetic</strong><br><code>1 + 2</code> · <code>3 - e</code> · <code>2 * e</code> · <code>1/2</code> · <code>\frac{1}{2}</code></p>
-  <p><strong>Powers and roots</strong><br><code>e^{1+2}</code> · <code>\exp(3)</code> · <code>2^{\sqrt{2}}</code><br>Bases and radicands must be strictly positive, even for integer powers.</p>
+  <p><strong>Powers and roots</strong><br><code>e^{1+2}</code> · <code>\exp(3)</code> · <code>2^{\sqrt{2}}</code><br>For constants, bases and radicands must be strictly positive, even for integer powers.</p>
   <p><strong>Logarithms</strong><br><code>\ln(3)</code> · <code>\log(3)</code> · <code>\log_{2}(8)</code><br>Logarithms are natural unless a base is given. Arguments and bases must be positive, and the base cannot be one.</p>
 </dialog>
 <script type="application/octet-stream" id="wasm">
@@ -204,7 +250,8 @@ function solveWorker() {
 const $ = selector => document.querySelector(selector);
 const a = $('#a'), b = $('#b'), tuple = $('#tuple'), display = $('#display');
 const workerURL = URL.createObjectURL(new Blob([`(${solveWorker})();`], { type: 'text/javascript' }));
-const details = $('#details');
+const details = $('#details'), task = $('#task');
+const polynomial = $('#polynomial'), degree = $('#degree');
 let mode, worker = null, copiedText = '';
 
 // Presentation only. Rust parses and evaluates the original, unmodified TeX.
@@ -227,7 +274,9 @@ function typeset(tex) {
     }
     if (t === '\\frac') return math('mfrac', atom(true), atom(true));
     if (['\\ln','\\log','\\exp'].includes(t)) return math('mi', t.slice(1));
-    if (['e','x','y','z','P'].includes(t)) return math('mi', t);
+    if (/^[a-zP]$/.test(t)) return math('mi', t);
+    if (t === '[' || t === ']') return math('mo', t);
+    if (t === '.' && tokens[i] === '.') { i++; return math('mo', '…'); }
     if (/^\d+$/.test(t)) return math('mn', t);
     const op = {'\\cdot':'·', '\\times':'×', '*':'·', ',':',', '-':'−', '+':'+', '/':'/', '=':'='}[t];
     if (!op) throw Error();
@@ -253,14 +302,33 @@ function typeset(tex) {
 }
 // Reports use ordinary notation, including indexed basis pairs x1, y1, …
 function expression(text) {
-  return typeset(text.replace(/(ln|exp|sqrt)\(/g, '\\$1(').replace(/([xy])(\d+)/g, '$1_$2'));
+  return typeset(text.replace(/(ln|exp|sqrt)\(/g, '\\$1(').replace(/([xygq])(\d+)/g, '$1_$2'));
+}
+function inputKeys() {
+  return tuple.value.split(/(?<!\\),/).map((text, i) => [`x${i + 1}`, text.trim()]);
+}
+function showKeys(parent, entries) {
+  for (const [i, [name, text]] of entries.entries()) {
+    const comma = i < entries.length - 1 ? ',' : '';
+    try { parent.append(math('math', expression(name), math('mo', '='), typeset(text + comma))); }
+    catch { add(parent, 'code', `${name} = ${text}${comma}`); }
+  }
 }
 function formula(status, answer) {
+  if (!tuple.disabled) {
+    display.replaceChildren();
+    if (mode === 'discover') {
+      try { display.append(math('math', typeset(tuple.value))); }
+      catch { add(display, 'code', tuple.value); }
+    } else showKeys(display, inputKeys());
+    fit();
+    return;
+  }
   const left = a.value.trim() || 'A', right = b.value.trim() || 'B';
   const relation = status === 'Equal' ? '=' : status === 'Not equal' ? '≠' : '≟';
-  const text = mode === 'independence' ? tuple.value : mode === 'difference' ? `${left} - (${right}) = ${answer ?? '?'}` : `${left} ${relation} ${right}`;
+  const text = mode === 'difference' ? `${left} - (${right}) = ${answer ?? '?'}` : `${left} ${relation} ${right}`;
   try {
-    const first = math('math', typeset(mode === 'independence' ? text : left));
+    const first = math('math', typeset(left));
     const parts = [first];
     // Keep each operator with its operand when a long equation wraps.
     function append(operator, operand) {
@@ -279,14 +347,13 @@ function formula(status, answer) {
     }
     display.replaceChildren(...parts);
   } catch {
-    const code = document.createElement('code');
-    code.textContent = text;
-    display.replaceChildren(code);
+    display.replaceChildren();
+    add(display, 'code', text);
   }
   fit();
 }
 function fit() {
-  const fields = mode === 'independence' ? [tuple] : [a, b];
+  const fields = document.querySelectorAll('form textarea:enabled');
   for (const field of fields) field.style.height = 'auto';
   for (const field of fields) field.style.height = `${field.scrollHeight + 2}px`;
   display.style.fontSize = '';
@@ -324,6 +391,7 @@ function wrapSum(part) {
   part.replaceWith(...lines);
 }
 window.addEventListener('resize', fit);
+details.addEventListener('toggle', e => { if (e.target.open) fit(); }, true);
 function state(kind, title, message) {
   $('.result').dataset.state = kind;
   $('#status span').textContent = title;
@@ -332,17 +400,15 @@ function state(kind, title, message) {
   $('#run span').textContent = worker ? 'Stop' : 'Solve';
   $('#run').classList.toggle('busy', !!worker);
   $('#run use').setAttribute('href', worker ? '#close' : '#arrow');
-  $('#copy').hidden = kind !== 'solved' || mode !== 'difference';
+  $('#copy').hidden = kind !== 'solved';
   $('#why').open = false;
   $('#why').hidden = details.hidden = true;
   details.replaceChildren();
   $('#copy span').textContent = 'Copy';
   copiedText = '';
   if (message) {
-    const span = document.createElement('span');
-    span.className = 'text';
-    span.textContent = message;
-    display.replaceChildren(span);
+    display.replaceChildren();
+    add(display, 'span', message, 'text');
   }
 }
 function cancel() {
@@ -355,35 +421,194 @@ function edit() {
   state('ready', 'Preview');
   formula();
 }
-function select(next) {
-  const list = next === 'independence';
+const hints = {
+  relations: 'Find all polynomial relations among these constants.',
+  reduce: 'Use x1, x2, … in order, and * to multiply. Without =, the right side is zero.',
+  discover: 'Find minimal dependent sets and generate all identities through the degree cap.',
+  laws: 'Find identities valid for all positive a, b, c, … where defined. Use rational operations and logs of monomials.',
+};
+// Relations and Identity check work on the same list. Keep other drafts separate.
+const slot = method => method === 'reduce' ? 'relations' : method;
+function select(next, left, right) {
+  if (!tuple.disabled) drafts[slot(mode)] = tuple.value;
+  if (!polynomial.disabled) queries[mode] = polynomial.value;
   mode = next;
-  examples();
+  const list = !['difference', 'equality'].includes(mode);
+  const tab = hints[mode] ? 'discovery' : mode;
   for (const button of document.querySelectorAll('.modes button')) {
-    button.setAttribute('aria-pressed', button.id === mode);
+    button.setAttribute('aria-pressed', button.id === tab);
   }
-  for (const field of [a, b, tuple]) {
-    field.disabled = field.parentElement.hidden = (field === tuple) !== list;
+  $('#tools').hidden = tab !== 'discovery';
+  if (tab === 'discovery') {
+    task.value = mode;
+    $('#hint').textContent = hints[mode];
   }
+  $('#tuple-label').textContent = mode === 'discover' ? 'Family · use [1..20] for a range'
+    : mode === 'laws' ? 'Functions, separated by commas' : 'Expressions, separated by commas';
+  for (const field of [a, b]) field.disabled = field.parentElement.hidden = list;
   $('#swap').hidden = list;
+  tuple.disabled = $('#list').hidden = !list;
+  polynomial.disabled = polynomial.parentElement.hidden = !['reduce', 'laws'].includes(mode);
+  polynomial.required = mode === 'reduce';
+  $('#poly-label').textContent = mode === 'laws' ? 'Check a law (optional)' : 'Polynomial or equation';
+  polynomial.placeholder = mode === 'laws' ? 'Blank to discover all laws' : 'x1*x2 = x3';
+  degree.disabled = degree.parentElement.hidden = mode !== 'discover';
+  if (list) {
+    tuple.value = left ?? drafts[slot(mode)];
+    if (!polynomial.disabled) polynomial.value = right ?? queries[mode];
+    if (mode === 'discover' && right != null) degree.value = right;
+  } else if (left != null) {
+    a.value = left;
+    b.value = right;
+  }
   edit();
+  examples(tab);
 }
-function detail(text, ...formulas) {
-  details.hidden = false;
-  if (text) {
-    const line = document.createElement('p');
-    line.textContent = text;
-    details.append(line);
+function add(parent, tag, text, cls) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (cls) node.className = cls;
+  parent.append(node);
+  return node;
+}
+function fold(title, open = false) {
+  const section = add(details, 'details');
+  add(section, 'summary', title);
+  section.open = open;
+  return section;
+}
+function formulas(parent, ...items) {
+  const line = add(parent, 'div', '', 'math');
+  for (const item of items) {
+    try { line.append(math('math', expression(item))); }
+    catch { add(line, 'code', item); }
   }
-  if (formulas.length) {
-    const line = document.createElement('div');
-    line.className = 'math';
-    for (const f of formulas) {
-      try { line.append(math('math', expression(f))); }
-      catch { line.append(f); }
+}
+function hero(value) {
+  display.replaceChildren();
+  try { display.append(math('math', expression(value))); }
+  catch { add(display, 'code', value); }
+}
+function action(parent, label, next, input, query) {
+  const button = add(parent, 'button', label);
+  if (query) button.setAttribute('aria-label', `${label}: ${query}`);
+  button.onclick = () => {
+    select(next, input, query);
+    (query ? polynomial : tuple).focus();
+  };
+  return button;
+}
+function keys(entries = inputKeys()) {
+  const parent = entries.length > 6 ? fold('Input labels') : details;
+  showKeys(add(parent, 'div', '', 'math keys'), entries);
+}
+function check(parent, equation) {
+  action(parent, 'Check identity', mode === 'laws' ? 'laws' : 'reduce', tuple.value, equation);
+}
+// Explorer reports share the rank, basis and optional minimum-degree witness.
+function relations([rank, basis, ...lines]) {
+  const witness = lines[0]?.startsWith('Minimum degree') && lines.shift().split(': ');
+  const full = mode !== 'independence';
+  if (witness) {
+    hero(witness[1]);
+    const row = add(details, 'div', '', 'row');
+    if (full) add(row, 'strong', 'g1');
+    add(row, 'span', witness[0].replace('degree', 'total degree'));
+    check(row, witness[1]);
+    keys();
+  } else if (full) {
+    add(details, 'p', 'No nonzero polynomial relation · zero ideal');
+  }
+  add(details, 'p', `${rank}  ·  ${basis}`);
+  if (!full) {
+    action(add(details, 'div', '', 'row'), 'Open in Discover', 'relations', tuple.value);
+    $('#why p').textContent = 'The rank of the algebraic differentials gives the transcendence degree. The basis is a largest independent subset.' +
+      (witness ? ' The relation has the least possible total degree. The solver checks it by exact substitution.' : ' No nonzero rational polynomial vanishes on this list.');
+    $('#why').hidden = false;
+    return;
+  }
+  if (!witness) return;
+  const joint = lines.pop();
+  const equations = lines.filter(s => s.startsWith('x')).map(s => s.split(': '));
+  const generators = lines.filter(s => s.startsWith('g')).map(s => s.split(': '));
+  const ideal = fold(`All relations · ${generators.length} generator${generators.length === 1 ? '' : 's'}`, generators.length <= 4);
+  add(ideal, 'p', generators.length === 1 ? 'Every identity is a polynomial multiple of g1 above.'
+    : 'Polynomial combinations of g1 above and the generators below give every identity.');
+  for (const [name, equation] of generators.slice(1)) {
+    const row = add(ideal, 'div', '', 'row');
+    add(row, 'strong', name);
+    formulas(row, equation);
+    check(row, equation);
+  }
+  add(ideal, 'p', joint, 'joint');
+  add(ideal, 'p', 'The subtuple ideal consists of polynomial combinations of identities on smaller lists.');
+  const signs = equations.some(([label]) => label.includes('signs'));
+  const individual = fold(signs ? 'Equations & root signs' : 'Equations by entry');
+  add(individual, 'p', 'Degree is in the named entry.' + (signs ? ' Signs of successive derivatives in that entry identify the real root.' : ''));
+  for (const [label, equation] of equations) {
+    const row = add(individual, 'div', '', 'row');
+    const match = generators.find(([, g]) => g === equation);
+    if (match) add(row, 'span', `${label} · see ${match[0]}`);
+    else {
+      add(row, 'span', label);
+      formulas(row, equation);
+      check(row, equation);
     }
-    details.append(line);
   }
+}
+function certificate([p, normal, ...lines]) {
+  const query = polynomial.value;
+  if (lines[0]?.startsWith('Subtuple ideal: ')) {
+    hero(query.includes('=') ? query : `${query} = 0`);
+    add(details, 'p', normal);
+    keys();
+    const membership = lines.shift();
+    const power = membership.match(/first power in the ideal: (\d+)/);
+    if (power) {
+      add(details, 'p', 'P is outside the subtuple ideal.', 'joint');
+      const row = add(details, 'div', '', 'row');
+      add(row, 'span', 'First power in the ideal:');
+      formulas(row, `P^${power[1]}`);
+    } else add(details, 'p', membership, 'joint');
+    add(details, 'p', 'P is the left side minus the right. The subtuple ideal consists of polynomial combinations of identities on smaller lists.');
+  } else {
+    hero(normal.split(': ')[1]);
+    add(details, 'p', mode === 'laws' ? 'Nonzero normal form · the equality is not universal' : 'Nonzero normal form · the two sides differ');
+    keys();
+  }
+  const proof = fold('Proof certificate');
+  add(proof, 'p', 'P = normal form + Σ qᵢgᵢ. Each gᵢ vanishes on this list. Only nonzero multipliers are shown.');
+  const value = p.split(': ')[1];
+  formulas(proof, `P = ${value}`);
+  for (let i = 0; i < lines.length; i += 2) {
+    const [name, g] = lines[i].replace(/ = 0$/, '').split(': ');
+    formulas(proof, `${name} = ${g === value ? 'P' : g},`, lines[i + 1].replace(': ', ' = '));
+  }
+  action(add(details, 'div', '', 'row'), 'See all relations', mode === 'laws' ? 'laws' : 'relations', tuple.value, '');
+}
+function family([count, rank, ...lines]) {
+  const sources = new Map();
+  while (lines[0].startsWith('x')) {
+    const [label, source] = lines.shift().split(' = ');
+    sources.set(label, source);
+  }
+  const [matches, limit] = lines.shift().split(' (');
+  display.textContent = matches;
+  add(details, 'p', limit.slice(0, -1).replace('<=', '≤'));
+  for (const line of lines) {
+    if (!line.startsWith('x')) {
+      add(details, 'p', line, 'joint');
+      continue;
+    }
+    const [support, equation] = line.split(': ');
+    const row = add(details, 'div', '', 'row');
+    formulas(row, equation);
+    const replay = support.split(', ').map(key => sources.get(key)).join(', ');
+    action(row, 'Replay', 'relations', replay).setAttribute('aria-label', `Replay ${support}`);
+  }
+  if (lines.some(s => s.startsWith('x'))) add(details, 'p', 'Replay loads just those entries in order and renumbers them from x1.');
+  add(details, 'p', `${count}  ·  ${rank}`);
+  keys([...sources]);
 }
 function result(report) {
   if (report === 'Undefined') {
@@ -391,31 +616,32 @@ function result(report) {
     return;
   }
   const [first, ...lines] = report.split('\n');
-  if (mode === 'equality') {
-    state('solved', first);
-    formula(first);
-  } else if (mode === 'independence') {
-    state('solved', first);
-    detail(lines[0]);
-    $('#why p').textContent = `The rank of the algebraic differentials gives the transcendence degree. ${lines[1]}`;
-    $('#why').hidden = false;
-  } else {
-    state('solved', 'Exact difference');
-    copiedText = report;
-    // The report starts with the dimension and one line per basis pair.
+  const title = mode === 'difference' ? 'Exact difference' : mode === 'discover' ? 'Family search'
+    : mode === 'laws' ? `Universal laws · ${first}` : first;
+  state('solved', title);
+  copiedText = report;
+  if (mode === 'equality') return formula(first);
+  details.hidden = false;
+  if (mode === 'difference') {
     const n = Number(first.split(': ')[1]);
     const [degree, value, polynomial, signs] = lines.slice(n);
     const answer = value.slice('Difference: '.length);
-    detail(`Basis dimension: ${n}  ·  ${degree}`);
-    for (const pair of lines.slice(0, n)) detail(null, ...pair.split('; '));
+    add(details, 'p', `Basis dimension: ${n}  ·  ${degree}`);
+    for (const pair of lines.slice(0, n)) formulas(details, ...pair.split('; '));
     if (polynomial) {
-      detail('Minimal polynomial · P(z) = 0', polynomial);
-      detail(`Derivative signs at z: ${signs.split(': ')[1]}`);
+      add(details, 'p', 'Minimal polynomial · P(z) = 0');
+      formulas(details, polynomial);
+      add(details, 'p', `Derivative signs at z: ${signs.split(': ')[1]}`);
     }
-    formula(null, answer === 'real root z' ? 'z' : answer);
+    return formula(null, answer === 'real root z' ? 'z' : answer);
   }
+  if (mode === 'discover') family([first, ...lines]);
+  else if (!polynomial.disabled && polynomial.value.trim()) certificate(lines);
+  else relations(lines);
+  fit();
 }
 function run() {
+  if (!tuple.disabled && tuple.value.includes(';')) return state('error', 'Invalid expression', 'Separate entries with commas, not semicolons.');
   function failed(reason) {
     cancel();
     state('error', 'Calculation failed', reason);
@@ -431,7 +657,9 @@ function run() {
       if (data.invalid) return state('error', 'Invalid expression', data.report);
       result(data.report);
     };
-    const input = mode === 'independence' ? tuple.value : `${a.value} = ${b.value}`;
+    let input = tuple.disabled ? `${a.value} = ${b.value}` : tuple.value;
+    if (mode === 'reduce' || (mode === 'laws' && polynomial.value.trim())) input += ';' + polynomial.value;
+    if (mode === 'discover') input += ';' + degree.value;
     job.postMessage({ module: $('#wasm').textContent, mode, input });
     state('running', 'Solving…');
     formula();
@@ -450,9 +678,12 @@ $('form').onsubmit = event => {
   state('ready', 'Stopped');
 };
 $('#swap').onclick = () => { [a.value, b.value] = [b.value, a.value]; edit(); };
-a.oninput = b.oninput = tuple.oninput = edit;
+a.oninput = b.oninput = tuple.oninput = polynomial.oninput = degree.oninput = edit;
+task.onchange = () => select(task.value);
 for (const button of document.querySelectorAll('.modes button')) {
-  button.onclick = () => { if (mode !== button.id) select(button.id); };
+  button.onclick = () => {
+    if (button.getAttribute('aria-pressed') !== 'true') select(button.id === 'discovery' ? task.value : button.id);
+  };
 }
 $('#why').append($('#help a').cloneNode(true));
 $('#about').onclick = () => $('#help').showModal();
@@ -471,7 +702,13 @@ $('#copy').onclick = async () => {
   try {
     await navigator.clipboard.writeText(text);
     if (text === copiedText) $('#copy span').textContent = 'Copied';
-  } catch { prompt('Copy this result:', text.replaceAll('\n', '; ')); }
+  } catch {
+    if (text !== copiedText) return;
+    const output = $('#manual textarea');
+    output.value = text;
+    $('#manual').showModal();
+    output.select();
+  }
 };
 const x = String.raw`2^{\log_3(2)}`, y = String.raw`3^{\log_2(3)}`;
 const presets = {
@@ -496,21 +733,28 @@ const presets = {
     ['Roots and logs', String.raw`\ln(\ln(2)), \ln(2), \sqrt{\ln(2)}`],
     ['Hidden relation', String.raw`\ln(12), \ln(18), \ln(72)`],
   ],
+  discovery: [
+    ['Log cycle', String.raw`\log_{16}4, \log_4{33}, \log_{33}{16}`, null, 'relations'],
+    ['Symmetric logs', String.raw`\log_{a*b} c, \log_{b*c} a, \log_{c*a} b`, '', 'laws'],
+    ['Three powers of e', 'e^2, e^3, e^5', 'x1*x2 = x3', 'reduce'],
+    ['Paired radicals', String.raw`e+\sqrt{2}, e-\sqrt{2}`, null, 'relations'],
+    ['Log grid', String.raw`\log_{[2..3]}([13..15])`, '2', 'discover'],
+  ],
 };
-tuple.value = presets.independence[0][1];
-function examples() {
+const queries = { reduce: polynomial.value, laws: '' };
+const drafts = { independence: presets.independence[0][1] };
+for (const [, input, , method] of presets.discovery) drafts[slot(method)] ??= input;
+function examples(tab) {
   const container = $('.examples');
+  if (container.dataset.tab === tab) return;
+  container.dataset.tab = tab;
   for (const button of container.querySelectorAll('button')) button.remove();
-  for (const [label, left, right] of presets[mode]) {
-    const button = document.createElement('button');
-    button.textContent = label;
+  for (const [label, left, right, method = tab] of presets[tab]) {
+    const button = add(container, 'button', label);
     button.onclick = () => {
-      if (mode === 'independence') tuple.value = left;
-      else { a.value = left; b.value = right; }
-      edit();
+      select(method, left, right);
       button.setAttribute('aria-current', 'true');
     };
-    container.append(button);
   }
 }
 select('difference');

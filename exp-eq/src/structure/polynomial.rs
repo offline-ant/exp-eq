@@ -1,5 +1,8 @@
 //! Recover polynomial relations by exact linear algebra on monomials.
-use super::{F, Field, Poly, Z, linear::kernel};
+use super::{
+    F, Field, Poly, Z,
+    linear::{clear, kernel},
+};
 
 pub fn degree(p: &Poly, var: usize) -> usize {
     p.0.keys()
@@ -39,24 +42,46 @@ impl Field {
     // nonzero element in total degree is the primitive defining polynomial.
     // For dependent parameters, restrict the last degree and discard
     // relations whose leading coefficient vanishes at the parameters.
-    fn relation(&self, params: &[F], z: &F, required: Option<usize>) -> Poly {
-        let last = params.len();
+    pub(super) fn relation(
+        &self,
+        tuple: &[F],
+        max_degree: Option<usize>,
+        required: Option<usize>,
+        excluded: &[Vec<usize>],
+    ) -> Option<Poly> {
+        let last = tuple.len() - 1;
         let vars: Vec<_> = (0..=last).collect();
-        let mut ms = vec![];
-        let mut columns = vec![];
-        for n in 0.. {
+        let (nums, den) = clear(tuple);
+        let mut ms = vec![vec![]];
+        let mut columns = vec![Poly::integer(1.into())];
+        for n in 1..=max_degree.unwrap_or(usize::MAX) {
+            // All columns use denominator den^n. Multiplying the individual
+            // denominators of every monomial together can swamp the search.
+            if den.as_integer() != Some(1.into()) {
+                for v in &mut columns {
+                    *v = v.mul(&den);
+                }
+            }
             let mut next = vec![];
             monomials(&vars, n, &mut vec![], &mut next);
+            let previous = ms.len();
             for m in next {
+                if excluded.iter().any(|lead| super::ideal::divides(lead, &m)) {
+                    continue;
+                }
                 if required.is_some_and(|d| m.iter().filter(|&&i| i == last).count() > d) {
                     continue;
                 }
-                columns.push(m.iter().fold(F::constant(1), |a, &i| {
-                    a.mul(if i == last { z } else { &params[i] })
-                }));
+                columns.push(
+                    m.iter()
+                        .fold(Poly::integer(1.into()), |a, &i| a.mul(&nums[i])),
+                );
                 ms.push(m);
             }
-            for c in kernel(self.rows(&columns), ms.len()) {
+            if ms.len() == previous {
+                return None;
+            }
+            for c in self.monomial_kernel(&columns) {
                 let p = polynomial(&ms, c);
                 if let Some(d) = required {
                     let lead = Poly(
@@ -65,18 +90,20 @@ impl Field {
                             .map(|(m, c)| (m[..m.len() - d].to_vec(), c.clone()))
                             .collect(),
                     );
-                    if self.zero(&lead.substitute(params)) {
+                    if self.zero(&lead.substitute(tuple)) {
                         continue;
                     }
                 }
-                return p;
+                return Some(p);
             }
         }
-        unreachable!()
+        None
     }
 
     pub fn minimal(&self, params: &[F], z: &F) -> Poly {
-        self.relation(params, z, None)
+        let mut tuple = params.to_vec();
+        tuple.push(z.clone());
+        self.relation(&tuple, None, None, &[]).unwrap()
     }
 
     // Over Q(T,u), a formal linear combination separates all embeddings
@@ -119,7 +146,7 @@ impl Field {
         let before = self.extension(&t, &extra);
         extra.push(target.clone());
         let d = self.extension(&t, &extra) / before;
-        self.relation(graph, target, Some(d))
+        self.relation(&columns[1..], None, Some(d), &[]).unwrap()
     }
 
     // Adjoining a d-th root may split into several fields. Separate them
@@ -267,7 +294,7 @@ fn leading(p: &Poly) -> Option<(&Vec<usize>, &Z)> {
     p.0.iter().max_by_key(|(m, _)| (m.len(), *m))
 }
 
-fn divide(mut p: Poly, f: &Poly) -> Option<Poly> {
+pub(super) fn divide(mut p: Poly, f: &Poly) -> Option<Poly> {
     let (m, c) = leading(f)?;
     let mut q = Poly::default();
     while let Some((n, d)) = leading(&p) {

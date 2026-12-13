@@ -1,7 +1,7 @@
 # Minimum exponential space
 
 [Contract and examples](README.md#find-the-minimum-exponential-space) ·
-[Implementation](src/structure/mod.rs)
+[Implementation](src/structure/mod.rs) · [Relation discovery](discovery.md)
 
 Let `D = A − B`. For a finite-dimensional rational space `U` of real numbers
 write `F(U) = Q(U, exp(U))`. Using just a basis and its exponentials gives a
@@ -90,7 +90,19 @@ newest power gives its coefficients over the preceding field, with a common
 nonzero denominator cleared. The previous multiplier implements exactly the
 zero test for those coefficients.
 
-At a new root, before selecting its component, the algebra over the preceding
+For a tower of square roots of positive rationals, use square classes
+instead. The class of `a/b` is that of `ab`. Split these integers by gcd
+into pairwise coprime factors and discard perfect squares. The remaining
+classes are independent over `F₂`: each has a prime of odd multiplicity
+that occurs in no other factor. Eliminate on multiplicity parities. A
+dependent square root is a positive rational times a product of the old
+roots. An independent one doubles the degree, also over the independent
+indeterminates. Indeed, the sign changes act diagonally on the basis of
+square-free products, with distinct characters. An element whose square is
+rational must lie on one such line. The sum of the independent roots has
+distinct conjugates and thus generates the whole extension.
+
+At a general new root, before selecting its component, the algebra over the preceding
 field is a product of separable fields (`a ≠ 0`). If `s` generates the old
 field over the independent outputs `T`, try `s + kY` for successive positive
 integers `k`. All but finitely many separate all embeddings: each pair of
@@ -124,6 +136,13 @@ rational norm test. Clearing denominators and dividing out common factors are
 valid because all bases are positive. With only one direction left, check
 its product directly.
 
+For a norm-one product, the constant and leading coefficients of its primitive
+polynomial have the same absolute value. A prime dividing just one product’s
+leading coefficient rules out that product. All others and their inverses
+are integral locally at this prime. A relation with nonzero exponent would
+make the first product integral there too, contrary to primitivity of its
+polynomial. Repeat after each deletion.
+
 Here is the finite bound for the remaining `r > 1` products `c_i`. Their
 number field has degree at most `N = [K:Q(T)]` since `T` stays independent
 over algebraic numbers. Use the absolute logarithmic Weil height `h` in base
@@ -143,8 +162,23 @@ independent and only one was added. For a primitive relation `m` let
 It differs from a rational multiple of `m` by an integer vector, so its
 power product belongs to the same field. It is not one: its zero coordinate
 prevents it from being a nonzero multiple of `m`. By subadditivity and
-homogeneity its height is at most `H/B`, a contradiction. Enumerate the
-finite box; intervals can only reject, never accept, a relation.
+homogeneity its height is at most `H/B`, a contradiction.
+
+Instead of enumerating the box, let `C = B^(r−1)` and enclose `ln(cᵢ)`
+with the same dyadic scale. Let `W` be the largest width in integer units
+or one, whichever is larger. Put `aᵢ = trunc(loᵢ/W)`. These integers differ
+from the scaled logs by at most two. A relation with `|mᵢ| ≤ C` thus gives
+a nonzero lattice vector `(m, m·a)` of squared length at most
+`(r + 4r²) C²`. Reduce the lattice by integer LLL. If every Gram–Schmidt
+length exceeds this radius, no relation exists: project any nonzero vector
+onto the direction of its last nonzero basis coefficient.
+
+Otherwise successive squared lengths drop by at most a factor of two, so
+the first reduced row is bounded independently of precision. Double the
+precision and retry. As the scale tends to infinity, only true relations
+can recur among the finitely many bounded rows. Test candidates by exact
+multiplication, letting the coefficient limit for that test grow with
+precision. Numerical agreement never establishes a relation.
 
 ## Recovering the answer
 

@@ -40,3 +40,20 @@ for (const mode of ['equality', 'difference', 'independence']) {
     assert.equal(solve(mode, String.raw`0/(\sqrt{4}-2)` + suffix), 'Undefined');
     assert.throws(() => solve(mode, 'x' + suffix), /expected a constant/);
 }
+
+const cycle = String.raw`\log_{16}4,\log_4{33},\log_{33}{16}`;
+assert.match(solve('independence', cycle), /Transcendence basis: x2\nMinimum degree 1: 2\*x1-1 = 0/);
+assert.match(solve('relations', cycle), /g2: x2\*x3-2 = 0\nOutside the subtuple ideal: none$/);
+assert.match(solve('reduce', cycle + ';x1*x2*x3=1'), /Normal form: 0\nSubtuple ideal: member[\s\S]*q2: 1\/2$/);
+assert.match(solve('reduce', 'e^2,e^3,e^5;x1*x2=x3'), /first power in the ideal: 3/);
+assert.match(solve('reduce', 'e,-3e/2,1/3;x1^2/2+x2+x3'), /Normal form: \(3\*x1\^2-9\*x1\+2\)\/6/);
+assert.match(solve('discover', String.raw`\ln([1..20]+\sqrt{5});1`), /Matches: 3 /);
+assert.match(solve('discover', 'e^2,e^3,e^5;2'), /Additional relations\nx1, x2, x3: x1\*x2-x3 = 0/);
+const functions = String.raw`\log_{a*b} c,\log_{b*c} a,\log_{c*a} b`;
+const law = solve('laws', functions).split('\n').find(line => line.startsWith('g1: ')).slice(4);
+assert.match(solve('laws', `${functions};${law}`), /^Identity holds\n/);
+assert.match(solve('laws', `${functions};x1*x2*x3=1`), /^Not an identity\n/);
+assert.throws(() => solve('reduce', '1/0;x2'), /outside the tuple/);
+assert.throws(() => solve('discover', 'e;bad'), /degree/);
+assert.throws(() => solve('laws', String.raw`\ln(a+b)`), /expected a product/);
+assert.equal(solve('relations', '1/0'), 'Undefined');

@@ -69,15 +69,39 @@ impl Poly {
     }
 
     pub fn substitute(&self, values: &[Fraction]) -> Fraction {
-        let mut sum = Fraction::constant(0);
-        for (m, c) in &self.0 {
-            let mut term = Fraction::constant(c.clone());
-            for &i in m {
-                term = term.mul(&values[i]);
+        // A single denominator ∏ den_i^deg_i suffices for the whole sum.
+        // Multiplying denominators across terms explodes on log identities.
+        let mut degrees = vec![0; values.len()];
+        for m in self.0.keys() {
+            for group in m.chunk_by(|x, y| x == y) {
+                let d = &mut degrees[group[0]];
+                *d = (*d).max(group.len());
             }
-            sum = sum.add(&term);
         }
-        sum
+        let mut den = Self::integer(1.into());
+        let mut factors = vec![];
+        for (i, d) in degrees.into_iter().enumerate() {
+            if d > 0 && values[i].den.as_integer() != Some(1.into()) {
+                factors.push((i, d));
+                for _ in 0..d {
+                    den = den.mul(&values[i].den);
+                }
+            }
+        }
+        let mut num = Self::default();
+        for (m, c) in &self.0 {
+            let mut term = Self::integer(c.clone());
+            for &i in m {
+                term = term.mul(&values[i].num);
+            }
+            for &(i, d) in &factors {
+                for _ in m.iter().filter(|&&j| i == j).count()..d {
+                    term = term.mul(&values[i].den);
+                }
+            }
+            num = num.add(&term);
+        }
+        Fraction { num, den }
     }
 
     pub fn eval(&self, values: &[Interval], bits: usize) -> Interval {

@@ -8,7 +8,9 @@ mod wasm;
 
 use algebra::{Fraction, Poly, Rule};
 use interval::Interval;
-pub use structure::{Independence, difference, equality, independence};
+pub use structure::{
+    Independence, check_law, difference, discover, equality, independence, laws, reduce, relations,
+};
 use tex::{Equation, Instruction};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

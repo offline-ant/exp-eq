@@ -2,7 +2,9 @@
 
 An exact calculator for real numbers built from integers, arithmetic,
 exponentials, logarithms and roots. It accepts a subset of TeX and runs in
-Rust or in a browser. It works on **constants**, not equations with unknowns.
+Rust or in a browser. Discover identities among **constants** or prove
+**universal laws** for a class of functions. It does not solve equations
+for unknowns.
 
 [Download the standalone calculator](https://github.com/offline-ant/exp-eq/raw/refs/heads/main/docs/index.html)
 or open `docs/index.html` from a checkout. The file includes the WebAssembly
@@ -19,10 +21,14 @@ then press **Solve**. **Stop** cancels the calculation.
   shortest way to write it.
 - **Independence** tests whether a nonzero polynomial with rational
   coefficients vanishes on a list of numbers. For one number, it tests
-  whether the number is algebraic or transcendental.
+  whether the number is algebraic or transcendental. If a relation exists,
+  it shows one of minimum total degree.
+- **Discover** finds generators for *all* polynomial relations. You can
+  check a proposed identity, search a family for patterns or replace
+  constants with parameters and ask what holds universally.
 
-An undefined subexpression makes the whole input **Undefined**, even if it
-would cancel. Logarithms, powers and roots require strictly positive arguments
+For constants, an undefined subexpression makes the whole input **Undefined**,
+even if it would cancel. Logarithms, powers and roots require strictly positive arguments
 or bases. See the [input syntax](exp-eq/README.md#input).
 
 ## Try the command line
@@ -56,12 +62,38 @@ pairs.
 The third command reports transcendence degree **2 of 3**. The first two
 logarithms are algebraically independent, but their sum is the third.
 
+## From an observation to a law
+
+Choose **Discover → Universal laws** and enter:
+
+```tex
+\log_{a*b} c, \log_{b*c} a, \log_{c*a} b
+```
+
+Call the results $x,y,z$ in order. The solver finds
+
+$$2xyz+xy+yz+zx=1.$$
+
+It also shows that **every** rational polynomial identity among these
+functions is a multiple of this one. This is a symbolic result on the
+common domain, not a fit to sample values. The same pattern works for
+[any number of parameters](exp-eq/discovery.md#a-pattern-beyond-the-three-variable-example).
+
+To explore a family of constants, select **Family search** and enter
+`\ln([1..20]+\sqrt{5})` with degree 1. One of the three matches says
+
+$$3\ln(1+\sqrt{5})+\ln(2+\sqrt{5})=3\ln(3+\sqrt{5}).$$
+
+Choose **Replay** on a match, then **Solve** to analyze just those entries.
+See the [discovery guide](exp-eq/discovery.md) for CLI examples, reduction
+certificates, the difference between pairwise and joint relations, and the
+algorithms behind the results.
+
 ## Method and limits
 
-The browser, `--difference` and `--independence` use
-[Schanuel’s bound](references/Schanuel.lean) to construct an exact field for
-the inputs. The default CLI equality command uses a separate resumable
-search whose verdicts do not depend on that bound. The Rust implementation
+The field engine uses [Schanuel’s bound](references/Schanuel.lean) for
+constants. Universal laws use a separate argument by growth of functions.
+The default CLI equality command uses a resumable search whose verdicts do not depend on that bound. The Rust implementation
 is not formally verified. Large calculations can exhaust time or memory.
 
 - [Usage, Rust API, build instructions and tests](exp-eq/README.md)

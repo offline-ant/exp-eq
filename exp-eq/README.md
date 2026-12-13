@@ -1,8 +1,9 @@
 # exp-eq
 
-Compare closed real expressions, find exact differences, or test algebraic
-independence over the rationals. This is not a general
-first-order solver. Run from this directory:
+Compare closed real expressions, find exact differences and discover
+polynomial relations over the rationals. See the [discovery guide](discovery.md)
+for `--relations`, `--reduce`, `--discover` and `--laws`. This is not a
+general first-order solver. Run from this directory:
 
 ```sh
 cargo run -- 'e^{\ln(2)+\ln(3)} = 6'
@@ -22,7 +23,7 @@ with MathML. Only on `roelof.solar` does it load the site's activity script;
 expressions and results stay in the browser. Choose a mode and press **Solve**
 or Enter. **Stop**, edits, mode changes and example buttons cancel the worker.
 
-All three modes use the [same field construction](src/structure/mod.rs) and
+All browser modes for constants use the [same field construction](src/structure/mod.rs) and
 Schanuel’s bound. `equality(input)` tests whether `A − B` is zero in this
 field without computing its minimal polynomial. The default CLI equality
 command instead uses the [resumable search](#resumable-equality-search).
@@ -72,7 +73,7 @@ cargo run -- --independence '2^{\log_3 2} - 3^{\log_2 3}'
 cargo run -- --independence '\ln(12), \ln(18), \ln(72)'
 ```
 
-The [test](src/structure/mod.rs) uses Schanuel’s bound: for a tuple `z`, the
+The [test](src/structure/explorer.rs) uses Schanuel’s bound: for a tuple `z`, the
 transcendence degree of `Q(z, exp(z))` is at least the linear rank of `z`
 over `Q`. The [Lean statement](../references/Schanuel.lean) covers independent
 complex tuples. Apply it to a rational basis chosen from the real tuple.
@@ -90,16 +91,20 @@ The second example, their difference, is therefore transcendental. The last
 tuple has rank two: `3 ln(72) = 4 ln(12) + ln(18)`.
 
 `independence(input)` takes one expression or a comma-separated list. It
-returns `Independence::Rank { rank, count }` or `Undefined`. Syntax errors
-are separate. The same grammar applies to all modes, including roots and
-nested logarithms. In characteristic zero the [rank of the algebraic
+returns `Independence::Rank { rank, count, basis, relation }` or `Undefined`.
+The basis indices in Rust start at zero. In reports `x1` is the first input.
+For dependent tuples `relation` gives a minimum total degree and a primitive
+integer polynomial of that degree. For independent tuples it is `None`.
+Syntax errors are separate.
+
+In characteristic zero the [rank of the algebraic
 differentials](src/structure/linear.rs) of the inputs in the constructed
 field equals their transcendence degree. Full rank means algebraic
 independence; for one expression this means transcendence.
 
 ## Input
 
-Omit math delimiters. The [parser](src/tex.rs) accepts
+For closed constants, omit math delimiters. The [parser](src/tex.rs) accepts
 a subset of TeX, not macros or variables:
 
 - Integers, `e`, `+ - * /`, `\cdot`, `\times`, `\frac{a}{b}`, parentheses
@@ -192,13 +197,14 @@ node tests/wasm.mjs
 ```
 
 The [smoke test](tests/wasm.mjs) shows the import-free WebAssembly interface.
-Write UTF-8 bytes at `input(length)`, then call `difference()`, `equality()`
-or `independence()`. Read the report from `text()` before the next call.
-The absolute return value is the byte length; negative means a syntax error.
+Write UTF-8 bytes at `input(length)`, then call `difference()`, `equality()`,
+`independence()`, `relations()`, `reduce()`, `discover()` or `laws()`.
+Use the same arguments as on the command line, separated by a semicolon
+when there are two. Read the report from `text()` before the next call.
+The absolute return value is the byte length; negative means invalid input.
 Re-read `memory.buffer` after calls that may grow memory.
 
-The page uses the line order in the [reports](src/structure/report.rs).
-Difference gives the dimension, one line per basis pair, the degree and
-answer, then the polynomial and derivative signs for degree above one.
-Independence gives a verdict, the transcendence degree and an explanation.
-Equality and domain errors give just the verdict.
+The page uses the line order of the Rust reports for
+[differences](src/structure/report.rs), [tuples and certificates](src/structure/explorer.rs)
+and [families](src/structure/family.rs). Equality and domain errors for
+constants give just the verdict.

@@ -1,28 +1,11 @@
-use super::{F, Field, Independence, Poly, Z, normalize, polynomial::degree};
-use std::fmt::{self, Write};
+use super::{F, Field, Poly, Z, normalize, polynomial::degree};
+use std::fmt::Write;
 
-impl fmt::Display for Independence {
-    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let Self::Rank { rank, count } = *self else {
-            return out.write_str("Undefined");
-        };
-        let verdict = match (count, rank) {
-            (1, 1) => "Transcendental",
-            (1, 0) => "Algebraic",
-            (n, r) if r == n => "Algebraically independent",
-            _ => "Algebraically dependent",
-        };
-        let relation = if rank == count { "No" } else { "A" };
-        write!(
-            out,
-            "{verdict}\nTranscendence degree: {rank} of {count}\n{relation} nonzero polynomial with rational coefficients vanishes on this input."
-        )
-    }
-}
-
-fn polynomial(p: &Poly, names: &[String]) -> String {
+pub(super) fn polynomial(p: &Poly, names: &[String]) -> String {
     let mut out = String::new();
-    for (m, c) in p.0.iter().rev() {
+    let mut terms: Vec<_> = p.0.iter().rev().collect();
+    terms.sort_by_key(|(m, _)| std::cmp::Reverse(m.len()));
+    for (m, c) in terms {
         if c < &Z::ZERO {
             out.push('-');
         } else if !out.is_empty() {
@@ -45,7 +28,7 @@ fn polynomial(p: &Poly, names: &[String]) -> String {
     if out.is_empty() { "0".into() } else { out }
 }
 
-fn fraction(v: F, names: &[String]) -> String {
+pub(super) fn fraction(v: F, names: &[String]) -> String {
     let v = normalize(v);
     let a = polynomial(&v.num, names);
     if v.den.as_integer() == Some(1.into()) {
@@ -89,6 +72,23 @@ fn solve_linear(p: Poly, z: usize, d: usize) -> F {
 }
 
 impl Field {
+    // Thom's lemma: the derivative signs distinguish the real roots.
+    pub(super) fn signs(&self, mut p: Poly, z: usize, args: &[F]) -> String {
+        let mut signs = vec![];
+        for _ in 0..degree(&p, z) {
+            p = p.derivative(z);
+            let a = p.substitute(args);
+            signs.push(if self.zero(&a) {
+                "0"
+            } else if self.positive(&a) {
+                "+"
+            } else {
+                "-"
+            });
+        }
+        signs.join(" ")
+    }
+
     pub fn report(&self, target: &F) -> String {
         let space = self.support(target);
         let mut out = format!("Dimension: {}\n", space.len());
@@ -173,21 +173,8 @@ impl Field {
                 writeln!(out, "Difference: real root z").unwrap();
             }
             writeln!(out, "P(z) = {}", polynomial(&p, &labels)).unwrap();
-            // Thom's lemma: the derivative signs distinguish the real roots.
-            let mut q = p;
-            let mut signs = vec![];
-            for _ in 0..d {
-                q = q.derivative(z);
-                let a = q.substitute(&args);
-                signs.push(if self.zero(&a) {
-                    "0"
-                } else if self.positive(&a) {
-                    "+"
-                } else {
-                    "-"
-                });
-            }
-            write!(out, "Derivative signs (orders 1..{d}): {}", signs.join(" ")).unwrap();
+            let signs = self.signs(p, z, &args);
+            write!(out, "Derivative signs (orders 1..{d}): {}", signs).unwrap();
         }
         out
     }

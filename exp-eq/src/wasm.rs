@@ -47,3 +47,37 @@ pub extern "C" fn equality() -> i32 {
 pub extern "C" fn independence() -> i32 {
     report(crate::independence)
 }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn relations() -> i32 {
+    report(crate::relations)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn reduce() -> i32 {
+    report(|text| {
+        let (tuple, p) = text.split_once(';').ok_or("expected tuple; polynomial")?;
+        crate::reduce(tuple, p)
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn discover() -> i32 {
+    report(|text| {
+        let (input, d) = text.split_once(';').ok_or("expected family; degree")?;
+        crate::discover(
+            input,
+            d.trim()
+                .parse()
+                .map_err(|_| "expected a nonnegative degree")?,
+        )
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn laws() -> i32 {
+    report(|text| match text.split_once(';') {
+        Some((tuple, p)) => crate::check_law(tuple, p),
+        None => crate::laws(text),
+    })
+}

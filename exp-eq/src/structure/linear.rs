@@ -1,5 +1,5 @@
 //! Rational subspaces are spanned by primitive integer rows.
-use super::{F, Field, Z, gcd};
+use super::{F, Field, Poly, Z, gcd};
 use std::collections::BTreeMap;
 
 pub type Rows = Vec<Vec<Z>>;
@@ -73,28 +73,112 @@ pub fn kernel(rows: Rows, width: usize) -> Rows {
     result
 }
 
+// Keep one common denominator. Repeated denominators need only occur once.
+pub(super) fn clear(values: &[F]) -> (Vec<Poly>, Poly) {
+    let mut denominators: Vec<&Poly> = vec![];
+    for v in values {
+        if !v.num.is_zero()
+            && v.den.as_integer() != Some(1.into())
+            && !denominators.iter().any(|d| d.0 == v.den.0)
+        {
+            denominators.push(&v.den);
+        }
+    }
+    let den = denominators
+        .iter()
+        .fold(Poly::integer(1.into()), |p, d| p.mul(d));
+    let nums = values
+        .iter()
+        .map(|v| {
+            denominators
+                .iter()
+                .filter(|d| d.0 != v.den.0)
+                .fold(v.num.clone(), |p, d| p.mul(d))
+        })
+        .collect();
+    (nums, den)
+}
+
+type SparseRows = Vec<Vec<(usize, Z)>>;
+
+fn dense(rows: SparseRows, width: usize) -> Rows {
+    rows.into_iter()
+        .map(|entries| {
+            let mut row = vec![Z::ZERO; width];
+            for (i, c) in entries {
+                row[i] = c;
+            }
+            row
+        })
+        .collect()
+}
+
 impl Field {
-    // Tag columns before clearing denominators and reducing. Every column
-    // must pick up the same factor, including during radical reduction.
     pub fn rows(&self, values: &[F]) -> Rows {
-        let tags = self.nodes.len() + 1; // index nodes.len() is a free parameter
-        let mut sum = F::constant(0);
-        for (i, v) in values.iter().enumerate() {
-            if !v.num.is_zero() {
-                sum = sum.add(&v.mul(&F::variable(tags + i)));
+        dense(self.coefficients(&clear(values).0), values.len())
+    }
+
+    // A row with one entry forces that coefficient to zero. Discard these
+    // columns before allocating a dense matrix. For products of log ratios,
+    // for example, different monomials often have disjoint support.
+    pub(super) fn monomial_kernel(&self, columns: &[Poly]) -> Rows {
+        let mut rows = self.coefficients(columns);
+        let mut keep = vec![true; columns.len()];
+        for row in &rows {
+            if let [(i, _)] = row.as_slice() {
+                keep[*i] = false;
             }
         }
-        let p = sum.num.mul(&self.selector).reduce(&self.rules);
+        let mut index = vec![];
+        let mut width = 0;
+        for &keep in &keep {
+            index.push(width);
+            width += usize::from(keep);
+        }
+        rows.retain_mut(|row| {
+            row.retain(|(i, _)| keep[*i]);
+            for (i, _) in &mut *row {
+                *i = index[*i];
+            }
+            !row.is_empty()
+        });
+        kernel(dense(rows, width), width)
+            .into_iter()
+            .map(|v| {
+                let mut v = v.into_iter();
+                keep.iter()
+                    .map(|&k| if k { v.next().unwrap() } else { Z::ZERO })
+                    .collect()
+            })
+            .collect()
+    }
+
+    // Tag columns before reducing to keep a common scale through radicals.
+    fn coefficients(&self, values: &[Poly]) -> SparseRows {
+        let tags = self.nodes.len() + 1; // index nodes.len() is a free parameter
+        let mut sum = Poly::default();
+        for (i, v) in values.iter().enumerate() {
+            for (m, c) in &v.0 {
+                let mut m = m.clone();
+                m.push(tags + i);
+                sum.0.insert(m, c.clone());
+            }
+        }
+        let p = sum.mul(&self.selector).reduce(&self.rules);
         let mut rows = BTreeMap::new();
         for (mut m, c) in p.0 {
             let j = m.pop().unwrap() - tags;
-            rows.entry(m).or_insert_with(|| vec![Z::ZERO; values.len()])[j] = c;
+            rows.entry(m).or_insert_with(Vec::new).push((j, c));
         }
         rows.into_values().collect()
     }
 
     pub fn zero(&self, value: &F) -> bool {
-        value.num.mul(&self.selector).reduces_to_zero(&self.rules)
+        self.vanishes(&value.num)
+    }
+
+    fn vanishes(&self, p: &Poly) -> bool {
+        p.is_zero() || p.mul(&self.selector).reduces_to_zero(&self.rules)
     }
 
     // Coordinates of df in the basis omega_i = dx_i - dy_i/y_i. Reverse
@@ -149,28 +233,56 @@ impl Field {
         }
     }
 
-    // Split a generating tuple into a transcendence basis and the remaining
-    // algebraic generators by elimination on differentials over the field.
-    pub fn split(&self, values: &[F]) -> (Vec<F>, Vec<F>) {
+    pub(super) fn independent_indices(&self, tuple: &[F]) -> Vec<usize> {
+        self.eliminate(tuple, 0..tuple.len()).0
+    }
+
+    // Reduce [differentials | identity] over the field, pivoting only in the
+    // left block. On a dependent row the nonzero entries on the right name
+    // its fundamental circuit. Scaling each differential does not affect it.
+    pub(super) fn eliminate(
+        &self,
+        tuple: &[F],
+        order: impl IntoIterator<Item = usize>,
+    ) -> (Vec<usize>, Vec<(usize, Vec<usize>)>) {
+        let n = self.pairs.len();
+        let mut pivots: Vec<(usize, Vec<Poly>)> = vec![];
         let mut free = vec![];
-        let mut algebraic = vec![];
-        let mut pivots: Vec<(usize, Vec<F>)> = vec![];
-        for v in values {
-            let mut row = self.differential(v);
+        let mut dependent = vec![];
+        for i in order {
+            let mut row = clear(&self.differential(&tuple[i])).0;
+            row.resize(n + tuple.len(), Poly::default());
+            row[n + i] = Poly::integer(1.into());
             for (j, pivot) in &pivots {
-                if self.zero(&row[*j]) {
+                if self.vanishes(&row[*j]) {
                     continue;
                 }
                 let c = row[*j].clone();
                 for (x, y) in row.iter_mut().zip(pivot) {
-                    *x = x.mul(&pivot[*j]).add(&y.mul(&c).neg());
+                    *x = x.mul(&pivot[*j]).sub(&y.mul(&c));
                 }
             }
-            if let Some(j) = row.iter().position(|x| !self.zero(x)) {
+            if let Some(j) = row[..n].iter().position(|x| !self.vanishes(x)) {
                 pivots.push((j, row));
-                free.push(v.clone());
-            } else if !self.zero(v) && kernel(self.rows(&[F::constant(1), v.clone()]), 2).is_empty()
-            {
+                free.push(i);
+            } else {
+                let support = (0..tuple.len())
+                    .filter(|&k| !self.vanishes(&row[n + k]))
+                    .collect();
+                dependent.push((i, support));
+            }
+        }
+        (free, dependent)
+    }
+
+    // The extension degree only needs the nonrational algebraic generators.
+    pub fn split(&self, values: &[F]) -> (Vec<F>, Vec<F>) {
+        let (basis, dependent) = self.eliminate(values, 0..values.len());
+        let free = basis.iter().map(|&i| values[i].clone()).collect();
+        let mut algebraic = vec![];
+        for (i, _) in dependent {
+            let v = &values[i];
+            if !self.zero(v) && kernel(self.rows(&[F::constant(1), v.clone()]), 2).is_empty() {
                 algebraic.push(v.clone());
             }
         }
