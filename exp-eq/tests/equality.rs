@@ -1,19 +1,8 @@
-use exp_eq::{
-    Solver,
-    Status::{self, *},
-};
+use exp_eq::equality;
+use std::process::Command;
 
-fn solve(eq: &str, expected: Status) -> usize {
-    let mut solver = Solver::new(eq).unwrap();
-    for _ in 0..100_000 {
-        let result = solver.step();
-        if result != Searching {
-            assert_eq!(result, expected, "{eq}");
-            assert_eq!(solver.step(), result);
-            return solver.round();
-        }
-    }
-    panic!("{eq} still searching at round {}", solver.round());
+fn solve(eq: &str, expected: &str) {
+    assert_eq!(equality(eq).unwrap(), expected, "{eq}");
 }
 
 #[test]
@@ -31,26 +20,24 @@ fn exact_identities() {
         r"\ln(2^{\sqrt{2}}) = \sqrt{2}\ln(2)",
         r"\sqrt{2}\sqrt{2} = 2",
     ] {
-        solve(eq, Equal);
+        solve(eq, "Equal");
     }
 }
 
 #[test]
 fn selects_the_real_branch_of_a_reducible_radical() {
-    solve(r"\sqrt{4} = 2", Equal);
-    solve(r"\sqrt{4} = -2", Different);
+    solve(r"\sqrt{4} = 2", "Equal");
+    solve(r"\sqrt{4} = -2", "Not equal");
 }
 
 #[test]
 fn beyond_double_precision() {
-    assert!(
-        solve(
-            r"e = 271828182845904523536/100000000000000000000",
-            Different
-        ) > 1
+    solve(
+        "e = 271828182845904523536/100000000000000000000",
+        "Not equal",
     );
-    assert!(solve(r"e^{-50} = 0", Different) > 1);
-    solve(r"\ln(1/2) = -7/10", Different);
+    solve("e^{-50} = 0", "Not equal");
+    solve(r"\ln(1/2) = -7/10", "Not equal");
 }
 
 #[test]
@@ -62,7 +49,7 @@ fn check_domains_before_cancelling() {
         r"1/(\ln(6)-\ln(2)-\ln(3)) = 0",
         r"1/0 = 1/0",
     ] {
-        solve(eq, Undefined);
+        solve(eq, "Undefined");
     }
 }
 
@@ -74,7 +61,25 @@ fn invalid_input_is_not_a_verdict() {
         "1 = 1 = 1",
         r"\ln(2 = 1",
         "1 2 = 12",
+        "e+1",
     ] {
-        assert!(Solver::new(eq).is_err(), "{eq}");
+        assert!(equality(eq).is_err(), "{eq}");
     }
+}
+
+#[test]
+fn default_cli_compares_but_difference_also_accepts_a_single_expression() {
+    let run = |args: &[&str]| {
+        let output = Command::new(env!("CARGO_BIN_EXE_exp-eq"))
+            .args(args)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{args:?}");
+        String::from_utf8(output.stdout).unwrap()
+    };
+    assert_eq!(run(&["e = 3"]), "Not equal\n");
+    assert_eq!(
+        run(&["--difference", "e+1"]),
+        run(&["--difference", "e+1 = 0"])
+    );
 }

@@ -72,29 +72,27 @@ struct Tuple {
     values: Vec<F>,
     free: Vec<usize>,
     names: Vec<String>,
+    logs: Vec<Option<super::modular::Log>>,
     circuit: Option<Vec<usize>>,
 }
 
 impl Tuple {
     fn closed((program, targets): (Vec<tex::Instruction>, Vec<F>)) -> Option<Self> {
-        let (field, nodes) = Field::build(program)?;
+        let (field, nodes) = Field::build(&program)?;
         let values: Vec<_> = targets
             .iter()
             .map(|t| normalize(t.substitute(&nodes)))
             .collect();
-        Some(Self::new(field, values))
-    }
-
-    fn new(field: Field, values: Vec<F>) -> Self {
         let (free, mut dependent) = field.eliminate(&values, 0..values.len());
         let circuit = (dependent.len() == 1).then(|| dependent.pop().unwrap().1);
-        Self {
+        Some(Self {
             names: labels(values.len()),
+            logs: super::modular::logs(&program, &nodes, &targets),
             circuit,
             field,
             values,
             free,
-        }
+        })
     }
 
     fn verdict(&self, witness: Option<&Poly>) -> Independence {
@@ -142,25 +140,17 @@ pub fn relations(input: &str) -> Result<String, String> {
     let Some(t) = Tuple::closed(tex::tuple(input)?) else {
         return Ok("Undefined".into());
     };
-    Ok(describe(t, true))
-}
-
-/// All rational polynomial identities of functions on their common domain.
-pub fn laws(input: &str) -> Result<String, String> {
-    let (field, values) = super::laws::compile(input)?;
-    Ok(describe(Tuple::new(field, values), false))
-}
-
-fn describe(t: Tuple, signs: bool) -> String {
     let basis = t.ideal();
     let mut out = t.verdict(basis.first()).to_string();
     if basis.is_empty() {
-        return format!("{out}\nRelation ideal: zero");
+        out.push_str("\nRelation ideal: zero");
+        t.field.append_proof(&mut out, &t.logs, &t.free);
+        return Ok(out);
     }
     let equations = t.field.explain(&t.values, &t.free, &basis);
     for (i, p) in equations {
         let d = degree(&p, i);
-        let signs = if signs && d > 1 {
+        let signs = if d > 1 {
             format!("; signs {}", t.field.signs(p.clone(), i, &t.values))
         } else {
             String::new()
@@ -192,7 +182,8 @@ fn describe(t: Tuple, signs: bool) -> String {
         }
     )
     .unwrap();
-    out
+    t.field.append_proof(&mut out, &t.logs, &t.free);
+    Ok(out)
 }
 
 /// For a polynomial P (or lhs - rhs), return a certificate P = r + Σ qᵢgᵢ.
@@ -202,17 +193,6 @@ pub fn reduce(input: &str, expression: &str) -> Result<String, String> {
     let Some(t) = Tuple::closed(parsed) else {
         return Ok("Undefined".into());
     };
-    Ok(check(&t, p))
-}
-
-/// Test a candidate on the whole domain, not at sample parameter values.
-pub fn check_law(input: &str, expression: &str) -> Result<String, String> {
-    let (field, values) = super::laws::compile(input)?;
-    let p = query::parse(expression, values.len())?;
-    Ok(check(&Tuple::new(field, values), p))
-}
-
-fn check(t: &Tuple, p: F) -> String {
     let basis = t.ideal();
     let (qs, r) = ideal::certificate(&p.num, &basis);
     let unscale = |q: F| {
@@ -263,5 +243,6 @@ fn check(t: &Tuple, p: F) -> String {
         });
     }
     assert!(p.add(&sum.neg()).num.is_zero());
-    out
+    t.field.append_proof(&mut out, &t.logs, &t.free);
+    Ok(out)
 }

@@ -62,22 +62,26 @@ pub fn discover(input: &str, degree: usize) -> Result<String, String> {
     let inputs = expand(input)?;
     let count = inputs.len();
     let (program, targets) = tex::tuple(&inputs.join(" , "))?;
-    let Some((field, values)) = Field::build(program) else {
+    let Some((field, values)) = Field::build(&program) else {
         return Ok("Undefined".into());
     };
     let mut tuple: Vec<F> = vec![];
     let mut sources = vec![];
-    for (source, target) in inputs.into_iter().zip(targets) {
+    let logs = super::modular::logs(&program, &values, &targets);
+    let mut kept = vec![];
+    for ((source, target), log) in inputs.into_iter().zip(targets).zip(logs) {
         let x = normalize(target.substitute(&values));
         let minus_x = x.neg();
         if !tuple.iter().any(|y| field.zero(&y.add(&minus_x))) {
             tuple.push(x);
             sources.push(source);
+            kept.push(log);
         }
     }
     let n = tuple.len();
     let names = labels(n);
-    let rank = field.independent_indices(&tuple).len();
+    let basis = field.independent_indices(&tuple);
+    let rank = basis.len();
     let mut out = format!("Distinct inputs: {n} of {count}\nTranscendence degree: {rank} of {n}");
     for (name, source) in names.iter().zip(sources) {
         write!(out, "\n{name} = {source}").unwrap();
@@ -122,6 +126,7 @@ pub fn discover(input: &str, degree: usize) -> Result<String, String> {
         let vars: Vec<_> = support.into_iter().map(|&i| names[i].as_str()).collect();
         write!(out, "\n{}: {} = 0", vars.join(", "), polynomial(&p, &names)).unwrap();
     }
+    field.append_proof(&mut out, &kept, &basis);
     Ok(out)
 }
 

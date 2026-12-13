@@ -18,11 +18,6 @@ impl Interval {
         }
     }
 
-    /// Integer endpoints before multiplying by 2^-bits.
-    pub fn endpoints(&self) -> (&Z, &Z) {
-        (&self.lo, &self.hi)
-    }
-
     pub fn excludes_zero(&self) -> bool {
         self.lo > Z::ZERO || self.hi < Z::ZERO
     }

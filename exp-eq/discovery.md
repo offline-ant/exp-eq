@@ -1,12 +1,11 @@
-# Discovering polynomial identities
+# Relations and discovery
 
-The entries of a list are `x1, x2, …` in input order. Coefficients are
-rational. **Independence** returns the transcendence degree, a largest
-independent subset and, if possible, one equation of minimum total degree.
-**Discover** lets you ask four further questions. Run these examples from
-`exp-eq/`, or select the matching task in the standalone calculator.
+Use **Relations** to analyze a fixed list of constants or **Discover** to
+search a family. Reports label entries `x1, x2, …` from the left. All
+polynomial coefficients are rational. See [usage](README.md) for the input
+syntax and commands.
 
-## All relations — what generates every identity?
+## Generators for every identity
 
 ```sh
 cargo run --release -- --relations '\log_{16}4, \log_4{33}, \log_{33}{16}'
@@ -31,17 +30,18 @@ successive derivatives in that entry at the actual root. These individual
 equations need not generate the whole ideal. For example `\sqrt{2}, \sqrt{8}`
 have separate quadratic equations, but also satisfy `x2 = 2*x1`.
 
-## Identity check — why does an equation hold?
+## Checking an identity
 
 ```sh
 cargo run --release -- --reduce '\log_{16}4, \log_4{33}, \log_{33}{16}' 'x1*x2*x3=1'
 cargo run --release -- --reduce 'e^2, e^3, e^5' 'x1*x2=x3'
 ```
 
-The second argument uses [polynomial notation](src/structure/query.rs), not
-TeX: integers, `x1`, `x2`, …, `+ - * / ^`, parentheses or braces. Write `*`
-explicitly. Divisors must be nonzero constants and exponents nonnegative
-integers. A single expression means “equals zero”.
+In **Relations**, enter the second argument under **Check an identity**.
+It uses [polynomial notation](src/structure/query.rs), not TeX: integers,
+`x1`, `x2`, …, `+ - * / ^`, parentheses or braces. Write `*` explicitly.
+Divisors must be nonzero constants and exponents nonnegative integers.
+A single expression means “equals zero”.
 
 Let `P` be the left side minus the right. The report gives the unique normal
 form `r` in the solver's term order and a certificate `P = r + Σ qᵢgᵢ`.
@@ -61,7 +61,7 @@ polynomial combination” does **not** mean “not logically implied”. For the
 pair `\sqrt{2}, \sqrt{8}`, no power of `x2-2*x1` belongs: changing just
 one sign preserves the individual equations and breaks the joint one.
 
-## Family search — what can we find without guessing an equation?
+## Searching a family
 
 ```sh
 cargo run --release -- --discover '\ln([1..20]+\sqrt{5})' 1
@@ -76,7 +76,8 @@ value is retained and the distinct entries are numbered from one. **Replay**
 loads the entries of a match in order, renumbered from one. Press **Solve**
 to find their full ideal.
 
-The last argument caps total degree. First the solver reports one equation
+The last argument caps total degree: add the exponents within each term
+and take the largest sum. First the solver reports one equation
 for each minimal dependent set (a *circuit*) within the cap. Then it adds
 relations as needed to generate **all** identities through that degree.
 For `e², e³, e⁵`, every pair is dependent, but the pair equations have degrees
@@ -84,59 +85,87 @@ For `e², e³, e⁵`, every pair is dependent, but the pair equations have degre
 means no relation within the cap; the rank test separately decides whether
 higher-degree relations exist.
 
-## Universal laws — which identities survive changing the numbers?
+## Checking a modular certificate
 
-```sh
-cargo run --release -- --laws '\log_a b, \log_b c, \log_c a'
-cargo run --release -- --laws '\log_{a*b} c, \log_{b*c} a, \log_{c*a} b' \
-    '2*x1*x2*x3+x1*x2+x2*x3+x3*x1=1'
-cargo run --release -- --laws '\exp(2*a-b+\ln c), \exp(a), \exp(b), c'
-```
+A report can give **two different certificates**. Polynomial division
+explains a proposed identity. A modular certificate proves that the listed
+basis elements are algebraically independent, given Schanuel’s bound. It
+establishes a **lower** bound on the transcendence degree. It does not
+establish that any equation holds.
 
-Omit the optional equation to find the full ideal. The first example gives
-only `x1*x2*x3-1` as generator. The extra relations at `16,4,33` are specific
-to those numbers. A rejected law can still hold at some parameter values.
+Relations, identity checks and family searches can print a modular
+certificate when each basis entry is a natural logarithm of a positive
+algebraic number, possibly times a nonzero rational. The columns refer to
+the displayed inputs. The [field algorithm](structure.md#deciding-logarithmic-relations)
+can also use modular arithmetic internally when the original arguments
+are transcendental but products of them are algebraic.
 
-Parameters are single lowercase letters other than `e`. They range over
-positive reals where every input is defined. Use explicit `*` between
-parameters. The [symbolic compiler](src/structure/laws.rs) accepts:
+For example, try `\ln(2), \ln(3), \ln(6)` in **Relations**. The report lists
+`x1` and `x2` as columns, character order 2, and primes 5 and 7. The matrix is
 
-- Rational arithmetic and signed integer powers. Here powers are ring
-  operations; zero bases are excluded for nonpositive exponents.
-- Logs of products and quotients of parameters and their exponentials,
-  with integer powers and coefficient one. This includes log bases.
-- Exponentials of integer linear combinations of parameters and their
-  natural logs, with no constant term. For example `\exp(2*a-b+\ln c)`
-  becomes `exp(a)^2*c/exp(b)`. Bare `e` is not a parameter or a permitted
-  constant in this mode.
+| Prime | 2 | 3 |
+| --- | ---: | ---: |
+| 5 | 1 | 1 |
+| 7 | 0 | 1 |
 
-This is not sampling. For each parameter `t`, the functions `ln(t), t,
-exp(t)` are algebraically independent: their monomials have distinct growth
-rates at infinity. Fix the other parameters and induct. The solver can thus
-use free indeterminates for these functions. A nonzero analytic denominator
-excludes a set with empty interior. The compiler rejects identically zero
-divisors even if they would cancel. It never uses the signs of formal inputs.
+An entry is 0 for a square and 1 for a nonsquare modulo that prime. The
+columns are independent over $\mathbb F_2$. The separate identity
+$\ln 6=\ln 2+\ln 3$ accounts for the third entry.
 
-### A pattern beyond the three-variable example
+### Reconstructing the matrix
 
-Set $x_i=\log_{\prod_{j\ne i}a_j}a_i$ for $n\ge2$. The examples for three,
-four and five parameters suggest the same rule. Write $e_k(x)$ for the sum
-of all products of $k$ distinct entries. Then
+1. Take the prime character order $q$ from the summary. Use one column per
+   listed log argument $a_i$. Ignore nonzero rational multipliers **outside**
+   the logarithms. They do not change independence.
+2. For nonrational arguments, check the shared generator $t$ against the
+   inputs. It is a square root of a nonsquare rational or a specified
+   combination of the original arguments. Check that the defining
+   polynomial vanishes at $t$, is irreducible over the rationals, and that
+   the column formulas at $t$ give the original arguments.
+3. For each row, check that $p$ is prime and $q$ divides $p-1$. For a row
+   $(p,r)$, check that $r$ is a root of the defining polynomial modulo $p$
+   and substitute $t=r$ in **every** column. Reduce fractions by modular
+   inversion. The leading coefficient, denominators and arguments must be
+   nonzero modulo $p$. Different roots can give rows at the same prime.
+4. Find the least positive primitive root $g$ modulo $p$. Set
+   $w=g^{(p-1)/q}\bmod p$. Enter the unique $k$ from $0$ to $q-1$ satisfying
+   $w^k=a_i^{(p-1)/q}\pmod p$.
+5. Check that the matrix has full column rank **modulo $q$**. The
+   [WebAssembly test](tests/wasm.mjs) does this independently for the
+   [27 logarithms](../README.md#try-it-27-logarithms-one-relation).
 
-$$\sum_{k=2}^n (k-1)e_k(x)=1.$$
+Why does this work? A nontrivial rational relation among the logs would
+give integers $m_i$ with gcd one such that $\prod_i a_i^{m_i}=1$. Reduction
+preserves that identity: the defining polynomial vanishes at $r$ when
+a generator is needed, and all factors are invertible. The character turns
+each product into a sum modulo $q$. Thus the exponent vector lies in the
+matrix kernel. Full rank
+would force every $m_i$ to be divisible by $q$, contradicting gcd one.
+This part uses no transcendence result. Since the exponentials $a_i$ are
+algebraic, Schanuel’s bound now forces the logarithms themselves to be
+algebraically independent.
 
-Here is a proof for every $n$. Let $u_i=\ln a_i$ and $S=\sum_i u_i$.
-Whenever $S\ne0$, $x_i/(1+x_i)=u_i/S$. Sum over $i$ and multiply by
-$\prod_i(1+x_i)$. A product of $k$ distinct entries occurs $k$ times on
-one side and once on the other. The polynomial identity extends by continuity
-to $S=0$ wherever the inputs are defined.
+### Why change the order?
 
-This also describes **all** the identities. Any $n-1$ of the ratios $u_i/S$
-can vary independently on an open set: set $S=1$ and choose the missing
-$u_i$ to make the sum one. The same holds after mapping each ratio $v$ to
-$v/(1-v)$. Thus the full list is a circuit. Its irreducible equation must
-involve every variable, so it cannot properly divide the displayed
-polynomial, which is linear in each variable separately.
+For the 27-log example, put $t=\sqrt 2$. The first 26 arguments include
+$2+t$ and $10+t$, and
+
+$$(2+t)(10+t)=(2+3t)^2.$$
+
+Every good quadratic character therefore gives the same entry for these
+two columns. The search reaches rank 25. More primes cannot give rank 26
+at this order. Cubic characters do give rank 26.
+
+Try **Relations → Order 11**. The argument in `\ln(2^{210})` is a square,
+a cube, a fifth power and a seventh power. At $p=23$ the prime divisors
+of $p-1$ are 2 and 11. Order 11 succeeds before order 7 even occurs.
+
+The solver scans reduction primes $p$ in increasing order and keeps a
+**separate matrix** for each prime order $q$ dividing $p-1$. Never add
+ranks across orders. **Proof** shows the successful matrix and ranks
+observed so far at smaller orders. A low rank alone does not establish
+dependence. To [recover a relation](structure.md#recover-exponents-from-finite-fields),
+the solver combines residues across orders and verifies the result exactly.
 
 ## Why the algorithms work
 
@@ -146,8 +175,9 @@ a transcendence basis. Each dependent row gives its unique circuit with the
 basis. On a circuit the evaluation kernel is a height-one prime in a
 polynomial ring over the rationals, hence principal. Its irreducible
 generator is minimal over the other entries and stays minimal on adjoining
-the unused independent basis entries. More generally, [searching monomials](src/structure/polynomial.rs)
-by increasing total degree gives a first nonzero kernel of minimum degree.
+the unused independent basis entries. More generally, the
+[monomial search](src/structure/polynomial.rs) increases total degree until
+the kernel is nonzero, so the first relation has minimum degree.
 An entry in no fundamental circuit is transcendental over the rest and
 cannot occur in a minimum-degree relation: its coefficients would give
 relations of lower degree. Every returned generator is checked exactly.

@@ -124,7 +124,7 @@ mod tests {
 
     fn tuple(input: &str) -> (Field, Vec<F>) {
         let (program, targets) = tex::tuple(input).unwrap();
-        let (field, values) = Field::build(program).unwrap();
+        let (field, values) = Field::build(&program).unwrap();
         let tuple = targets
             .iter()
             .map(|t| normalize(t.substitute(&values)))

@@ -15,6 +15,8 @@ function solve(mode, input) {
     return report;
 }
 
+assert.equal(solve('difference', 'e+1'), solve('difference', 'e+1=0'));
+assert.throws(() => solve('equality', 'e+1'), /expected =/);
 assert.equal(solve('difference', '2^{32} = 641*67004170'),
     'Dimension: 0\nDegree: 1\nDifference: -38654705674');
 assert.equal(solve('difference', String.raw`e+\sqrt{2}=0`), `Dimension: 1
@@ -49,11 +51,60 @@ assert.match(solve('reduce', 'e^2,e^3,e^5;x1*x2=x3'), /first power in the ideal:
 assert.match(solve('reduce', 'e,-3e/2,1/3;x1^2/2+x2+x3'), /Normal form: \(3\*x1\^2-9\*x1\+2\)\/6/);
 assert.match(solve('discover', String.raw`\ln([1..20]+\sqrt{5});1`), /Matches: 3 /);
 assert.match(solve('discover', 'e^2,e^3,e^5;2'), /Additional relations\nx1, x2, x3: x1\*x2-x3 = 0/);
-const functions = String.raw`\log_{a*b} c,\log_{b*c} a,\log_{c*a} b`;
-const law = solve('laws', functions).split('\n').find(line => line.startsWith('g1: ')).slice(4);
-assert.match(solve('laws', `${functions};${law}`), /^Identity holds\n/);
-assert.match(solve('laws', `${functions};x1*x2*x3=1`), /^Not an identity\n/);
 assert.throws(() => solve('reduce', '1/0;x2'), /outside the tuple/);
 assert.throws(() => solve('discover', 'e;bad'), /degree/);
-assert.throws(() => solve('laws', String.raw`\ln(a+b)`), /expected a product/);
 assert.equal(solve('relations', '1/0'), 'Undefined');
+
+const higherOrder = solve('relations', String.raw`\ln(2^{210})`);
+assert.match(higherOrder, /Modular rank 1 over F_11 .*largest prime 23/);
+assert.match(higherOrder, /Rows p: 23\n/);
+assert.match(solve('relations', String.raw`\ln(64),\ln(243),\ln(131072/1594323)`),
+    /Minimum degree 1: 30\*x3\+78\*x2-85\*x1 = 0/);
+
+// Independently reconstruct the modular minor from the reported prime/root
+// pairs and the displayed family, without any field operations from Rust.
+const [family, proof] = solve('discover', String.raw`\ln([2..28]+\sqrt{2});1`).split('\n\nProof\n');
+assert.match(family, /Transcendence degree: 26 of 27/);
+assert.match(family, /Matches: 1 .*\nMinimal dependent sets\n.*: -x27\+x10\+x9\+x4-x3-2\*x2\+x1 = 0$/);
+assert.match(proof, /^Modular rank 26 over F_3 .*largest prime 439\nInconclusive for primes p ≤ 439 so far: order 2 reached rank 25\.\n/);
+assert.match(proof, /least positive primitive root g modulo p/);
+const columns = [...proof.matchAll(/^x(\d+) = ln\(t\+(\d+)\)$/gm)].map(([, i, k], j) => {
+    assert.equal(+i, j + 1);
+    assert.equal(+k, j + 2);
+    return +k;
+});
+assert.equal(columns.length, 26);
+const matrix = [...proof.matchAll(/\((\d+),(\d+)\)/g)].map(([, prime, root]) => {
+    const p = +prime, r = +root;
+    assert.equal(p % 3, 1);
+    for (let d = 2; d * d <= p; ++d) assert.notEqual(p % d, 0);
+    assert.equal(r * r % p, 2);
+    // Check the generator convention independently by measuring orders.
+    let g = 2;
+    for (; g < p; ++g) {
+        let y = g, order = 1;
+        while (y !== 1) { y = y * g % p; ++order; }
+        if (order === p - 1) break;
+    }
+    assert(g < p);
+    let w = 1;
+    for (let j = 0; j < (p - 1) / 3; ++j) w = w * g % p;
+    assert.notEqual(w, 1);
+    assert.equal(w ** 3 % p, 1);
+    return columns.map(k => {
+        let a = 1;
+        for (let j = 0; j < (p - 1) / 3; ++j) a = a * (r + k) % p;
+        const c = [1, w, w * w % p].indexOf(a);
+        assert(c >= 0);
+        return c;
+    });
+});
+assert.equal(matrix.length, columns.length);
+for (let i = 0; i < columns.length; ++i) {
+    const j = matrix.findIndex((row, j) => j >= i && row[i]);
+    assert(j >= i, `missing pivot ${i}`);
+    [matrix[i], matrix[j]] = [matrix[j], matrix[i]];
+    for (let k = i + 1; k < matrix.length; ++k) {
+        matrix[k] = matrix[k].map((x, l) => (matrix[i][i] * x - matrix[k][i] * matrix[i][l] + 6) % 3);
+    }
+}

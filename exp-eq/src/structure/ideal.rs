@@ -330,7 +330,7 @@ mod tests {
 
     fn ideal(input: &str) -> Vec<Poly> {
         let (program, targets) = crate::tex::tuple(input).unwrap();
-        let (field, values) = Field::build(program).unwrap();
+        let (field, values) = Field::build(&program).unwrap();
         let tuple: Vec<_> = targets
             .iter()
             .map(|x| normalize(x.substitute(&values)))

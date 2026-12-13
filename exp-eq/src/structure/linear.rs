@@ -153,8 +153,28 @@ impl Field {
             .collect()
     }
 
-    // Tag columns before reducing to keep a common scale through radicals.
     fn coefficients(&self, values: &[Poly]) -> SparseRows {
+        self.reduced_rows(values, &self.selector)
+            .into_values()
+            .collect()
+    }
+
+    // These columns already contain the selector. Retain the reduced
+    // powers for the next multiplication, including their common scale.
+    pub(super) fn power_relation(&self, columns: &mut [Poly]) -> Option<Vec<Z>> {
+        let rows = self.reduced_rows(columns, &Poly::integer(1.into()));
+        columns.fill(Poly::default());
+        for (m, entries) in &rows {
+            for (i, c) in entries {
+                columns[*i].0.insert(m.clone(), c.clone());
+            }
+        }
+        let width = columns.len();
+        kernel(dense(rows.into_values().collect(), width), width).pop()
+    }
+
+    // Tag columns before reducing to keep a common scale through radicals.
+    fn reduced_rows(&self, values: &[Poly], scale: &Poly) -> BTreeMap<Vec<usize>, Vec<(usize, Z)>> {
         let tags = self.nodes.len() + 1; // index nodes.len() is a free parameter
         let mut sum = Poly::default();
         for (i, v) in values.iter().enumerate() {
@@ -164,13 +184,13 @@ impl Field {
                 sum.0.insert(m, c.clone());
             }
         }
-        let p = sum.mul(&self.selector).reduce(&self.rules);
+        let p = sum.mul(scale).reduce(&self.rules);
         let mut rows = BTreeMap::new();
         for (mut m, c) in p.0 {
             let j = m.pop().unwrap() - tags;
             rows.entry(m).or_insert_with(Vec::new).push((j, c));
         }
-        rows.into_values().collect()
+        rows
     }
 
     pub fn zero(&self, value: &F) -> bool {
@@ -178,7 +198,7 @@ impl Field {
     }
 
     fn vanishes(&self, p: &Poly) -> bool {
-        p.is_zero() || p.mul(&self.selector).reduces_to_zero(&self.rules)
+        p.is_zero() || p.mul(&self.selector).reduce(&self.rules).is_zero()
     }
 
     // Coordinates of df in the basis omega_i = dx_i - dy_i/y_i. Reverse

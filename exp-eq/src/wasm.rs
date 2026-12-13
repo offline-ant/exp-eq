@@ -73,11 +73,3 @@ pub extern "C" fn discover() -> i32 {
         )
     })
 }
-
-#[unsafe(no_mangle)]
-pub extern "C" fn laws() -> i32 {
-    report(|text| match text.split_once(';') {
-        Some((tuple, p)) => crate::check_law(tuple, p),
-        None => crate::laws(text),
-    })
-}

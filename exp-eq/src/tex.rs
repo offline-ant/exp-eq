@@ -6,55 +6,24 @@ pub enum Instruction {
     Function { log: bool, arg: F },
 }
 
-pub struct Equation {
-    pub program: Vec<Instruction>,
-    pub goal: Poly,
-}
-
-pub fn parse(input: &str) -> Result<Equation, String> {
-    let (program, difference) = difference(input)?;
-    Ok(Equation {
-        program,
-        goal: difference.num,
-    })
-}
-
-pub fn difference(input: &str) -> Result<(Vec<Instruction>, F), String> {
+pub fn difference(input: &str, require_equation: bool) -> Result<(Vec<Instruction>, F), String> {
     compile(input, |p| {
         let lhs = p.sum()?;
+        if !require_equation && p.rest.trim().is_empty() {
+            return Ok(lhs);
+        }
         p.expect("=")?;
         Ok(lhs.add(&p.sum()?.neg()))
     })
 }
 
 pub fn tuple(input: &str) -> Result<(Vec<Instruction>, Vec<F>), String> {
-    compile(input, |p| p.tuple())
-}
-
-/// Parameters and function results share slots in order of first use.
-pub struct Parametric {
-    pub program: Vec<Instruction>,
-    pub parameters: Vec<usize>,
-    pub targets: Vec<F>,
-}
-
-pub fn parametric(input: &str) -> Result<Parametric, String> {
-    let (program, (parameters, targets)) = compile(input, |p| {
-        p.parameters = Some(vec![]);
-        let targets = p.tuple()?;
-        let parameters = p
-            .parameters
-            .take()
-            .unwrap()
-            .into_iter()
-            .map(|(_, i)| i)
-            .collect();
-        Ok((parameters, targets))
-    })?;
-    Ok(Parametric {
-        program,
-        parameters,
-        targets,
+    compile(input, |p| {
+        let mut values = vec![p.sum()?];
+        while p.eat(",") {
+            values.push(p.sum()?);
+        }
+        Ok(values)
     })
 }
 
@@ -70,7 +39,6 @@ fn compile<T>(
         rest: &input,
         program: vec![],
         variables: 0,
-        parameters: None,
     };
     let result = parse(&mut p)?;
     if !p.rest.trim().is_empty() {
@@ -83,7 +51,6 @@ struct Parser<'a> {
     rest: &'a str,
     program: Vec<Instruction>,
     variables: usize,
-    parameters: Option<Vec<(u8, usize)>>,
 }
 
 impl Parser<'_> {
@@ -115,14 +82,6 @@ impl Parser<'_> {
     fn divide(&mut self, a: F, b: F) -> F {
         self.program.push(Instruction::Nonzero(b.num.clone()));
         a.mul(&b.inverse())
-    }
-
-    fn tuple(&mut self) -> Result<Vec<F>, String> {
-        let mut values = vec![self.sum()?];
-        while self.eat(",") {
-            values.push(self.sum()?);
-        }
-        Ok(values)
     }
 
     fn sum(&mut self) -> Result<F, String> {
@@ -171,19 +130,6 @@ impl Parser<'_> {
         let base = self.atom()?;
         if self.eat("^") {
             let exponent = self.power()?;
-            if self.parameters.is_some() {
-                // Integer powers here are ring operations, not exp(n ln(x)).
-                let n = exponent
-                    .num
-                    .as_integer()
-                    .filter(|_| exponent.den.as_integer() == Some(1.into()))
-                    .and_then(|n| isize::try_from(n).ok())
-                    .ok_or("expected an integer exponent")?;
-                if n <= 0 {
-                    self.program.push(Instruction::Nonzero(base.num.clone()));
-                }
-                return Ok(if n < 0 { base.inverse() } else { base }.power(n.unsigned_abs()));
-            }
             let log = self.function(true, base);
             Ok(self.function(false, log.mul(&exponent)))
         } else {
@@ -248,17 +194,6 @@ impl Parser<'_> {
         }
         if self.eat("e") {
             return Ok(self.function(false, F::constant(1)));
-        }
-        if let Some(parameters) = &mut self.parameters
-            && let Some(name @ b'a'..=b'z') = self.rest.bytes().next()
-        {
-            self.rest = &self.rest[1..];
-            if let Some(&(_, i)) = parameters.iter().find(|&&(c, _)| c == name) {
-                return Ok(F::variable(i));
-            }
-            parameters.push((name, self.variables));
-            self.variables += 1;
-            return Ok(F::variable(self.variables - 1));
         }
         let n = self.rest.bytes().take_while(u8::is_ascii_digit).count();
         if n == 0 {

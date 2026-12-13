@@ -2,30 +2,31 @@
 mod explorer;
 mod family;
 mod ideal;
-mod laws;
 mod linear;
 mod logs;
+mod modular;
 mod polynomial;
 mod query;
 mod relations;
 mod report;
 
 use explorer::labels;
-pub use explorer::{Independence, check_law, independence, laws, reduce, relations};
+pub use explorer::{Independence, independence, reduce, relations};
 pub use family::discover;
 
 use crate::{
-    Fraction as F, Interval, Pair, Poly, Rule,
+    algebra::{Fraction as F, Poly, Rule},
+    interval::Interval,
     tex::{self, Instruction},
 };
 use linear::kernel;
 use logs::gcd;
 use num_bigint::BigInt as Z;
 
-/// The minimum space, its displayed basis and the exact answer over that basis.
+/// Analyze A or A − B, returning the minimum space and the exact answer over its basis.
 pub fn difference(input: &str) -> Result<String, String> {
-    let (program, expr) = tex::difference(input)?;
-    let Some((field, values)) = Field::build(program) else {
+    let (program, expr) = tex::difference(input, false)?;
+    let Some((field, values)) = Field::build(&program) else {
         return Ok("Undefined".into());
     };
     Ok(field.report(&normalize(expr.substitute(&values))))
@@ -33,8 +34,8 @@ pub fn difference(input: &str) -> Result<String, String> {
 
 /// Test equality directly without recovering the structure of the difference.
 pub fn equality(input: &str) -> Result<&'static str, String> {
-    let (program, expr) = tex::difference(input)?;
-    let Some((field, values)) = Field::build(program) else {
+    let (program, expr) = tex::difference(input, true)?;
+    let Some((field, values)) = Field::build(&program) else {
         return Ok("Undefined");
     };
     Ok(if field.zero(&expr.substitute(&values)) {
@@ -42,6 +43,13 @@ pub fn equality(input: &str) -> Result<&'static str, String> {
     } else {
         "Not equal"
     })
+}
+
+// A basis pair satisfies exp(x) = y. For a log, x is the new generator.
+struct Pair {
+    x: F,
+    y: F,
+    log: bool,
 }
 
 // A node is a transcendental generator or an algebraic root. The remaining
@@ -63,7 +71,7 @@ struct Field {
 }
 
 impl Field {
-    fn build(program: Vec<Instruction>) -> Option<(Self, Vec<F>)> {
+    fn build(program: &[Instruction]) -> Option<(Self, Vec<F>)> {
         let mut field = Field {
             pairs: vec![],
             nodes: vec![],
@@ -75,7 +83,7 @@ impl Field {
         // Use one generator for exp(q) with explicit rational q. Otherwise
         // e^2, e, e^(-1/3) would require factoring a degree-12 extension.
         let (mut m, mut n) = (Z::ZERO, Z::from(1));
-        for op in &program {
+        for op in program {
             if let Instruction::Function { log: false, arg } = op
                 && let (Some(a), Some(b)) = (arg.num.as_integer(), arg.den.as_integer())
                 && b != Z::ZERO
@@ -100,10 +108,10 @@ impl Field {
                 }
                 Instruction::Function { log, arg } => {
                     let a = normalize(arg.substitute(&values));
-                    if log && !field.positive(&a) {
+                    if *log && !field.positive(&a) {
                         return None;
                     }
-                    values.push(field.adjoin(log, a));
+                    values.push(field.adjoin(*log, a));
                 }
             }
         }

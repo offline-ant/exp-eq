@@ -118,10 +118,6 @@ impl Poly {
 
     /// Reduce from the newest variable down. Each pass substitutes X^d = A/B
     /// and clears B (known nonzero); A and B use only earlier variables.
-    pub fn reduces_to_zero(self, rules: &[Option<Rule>]) -> bool {
-        self.reduce(rules).is_zero()
-    }
-
     pub fn reduce(mut self, rules: &[Option<Rule>]) -> Self {
         for (i, rule) in rules.iter().enumerate().rev() {
             let Some(Rule { degree, value }) = rule else {
@@ -147,31 +143,6 @@ impl Poly {
             }
         }
         self
-    }
-
-    /// Enumerate integer polynomials. Digits 0 and 1 end a monomial with
-    /// sign + or -, other digits are variables. The final term is positive.
-    pub fn cofactor(mut code: usize, variables: usize) -> Self {
-        let base = variables + 2;
-        let mut p = Self::default();
-        let mut m = vec![];
-        while code != 0 {
-            let digit = code % base;
-            code /= base;
-            match digit {
-                0 | 1 => {
-                    m.sort_unstable();
-                    p.term(
-                        std::mem::take(&mut m),
-                        if digit == 0 { 1.into() } else { (-1).into() },
-                    );
-                }
-                _ => m.push(digit - 2),
-            }
-        }
-        m.sort_unstable();
-        p.term(m, 1.into());
-        p.clean()
     }
 }
 

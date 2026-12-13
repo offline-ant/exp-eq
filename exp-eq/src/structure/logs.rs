@@ -1,8 +1,7 @@
 //! Multiplicative relations, first modulo algebraic constants, then among them.
 use super::{
-    F, Field, Interval, Z,
+    F, Field, Z,
     linear::{Rows, kernel, primitive},
-    polynomial::degree,
     product,
 };
 
@@ -101,202 +100,19 @@ impl Field {
             equations.extend(self.rows(&logs.iter().map(|v| v[i].clone()).collect::<Vec<_>>()));
         }
         // d log(product) = 0 iff the product is algebraic over Q.
-        let mut space = kernel(equations, ys.len());
-        if space.iter().all(|v| v.last().unwrap() == &Z::ZERO) {
+        let space = kernel(equations, ys.len());
+        // kernel uses free columns in order. Only the last vector can
+        // involve the new argument, and only if its column is free.
+        let last = space.last()?;
+        if last.last().unwrap() == &Z::ZERO {
             return None;
         }
-        if space.len() > 1 {
-            // Every relation also holds between the absolute norms to Q.
-            let mut norms = vec![];
-            for v in &space {
-                let a = product(&ys, v);
-                let p = self.minimal(&[], &a);
-                let n = degree(&p, 0);
-                let top = Z::from(p.0[&vec![0; n]].magnitude().clone());
-                let bottom = Z::from(p.0[&vec![]].magnitude().clone());
-                norms.push((bottom, top, self.degree / n));
-            }
-            let bases = coprime(
-                norms
-                    .iter()
-                    .flat_map(|(a, b, _)| [a.clone(), b.clone()])
-                    .collect(),
-            );
-            let rows = bases
-                .iter()
-                .map(|base| {
-                    norms
-                        .iter()
-                        .map(|(a, b, n)| {
-                            Z::from(multiplicity(a.clone(), base) - multiplicity(b.clone(), base))
-                                * n
-                        })
-                        .collect()
-                })
-                .collect();
-            space = kernel(rows, space.len())
-                .iter()
-                .map(|v| combine(&space, v))
-                .collect();
-            if space.iter().all(|v| v.last().unwrap() == &Z::ZERO) {
-                return None;
-            }
-        }
-        if space.len() == 1 {
-            let v = space.pop().unwrap();
-            return self
-                .zero(&product(&ys, &v).add(&F::constant(-1)))
-                .then_some(v);
-        }
-        self.algebraic_relation(&ys, space)
+        let constants: Vec<_> = space.iter().map(|v| product(&ys, v)).collect();
+        // Products from the other rows are independent: any relation
+        // would give one between the previously independent arguments.
+        let relation = self.algebraic_relation(&constants)?;
+        Some(combine(&space, &relation))
     }
-
-    fn algebraic_relation(&self, ys: &[F], space: Rows) -> Option<Vec<Z>> {
-        let mut constants = vec![];
-        let mut height = Z::ZERO;
-        for v in space {
-            let x = product(ys, &v);
-            if self.zero(&x.add(&F::constant(-1))) {
-                return Some(v);
-            }
-            let p = self.minimal(&[], &x);
-            let norm: Z = p.0.values().map(|a| Z::from(a.magnitude().clone())).sum();
-            height += norm.bits();
-            let denominator = Z::from(p.0[&vec![]].magnitude().clone());
-            constants.push((denominator, x, v));
-        }
-        // Absolute norm one makes the primitive polynomial's constant and
-        // leading coefficients equal up to sign. A prime in just one of
-        // these denominators makes every other constant a local unit, so
-        // this constant cannot occur in a relation. Repeat after deletion.
-        let bases = coprime(constants.iter().map(|(a, _, _)| a.clone()).collect());
-        loop {
-            let n = constants.len();
-            for b in &bases {
-                let mut hits = (0..constants.len()).filter(|&i| &constants[i].0 % b == Z::ZERO);
-                if let (Some(i), None) = (hits.next(), hits.next()) {
-                    constants.swap_remove(i);
-                }
-            }
-            if constants.len() == n {
-                break;
-            }
-        }
-        if constants.len() <= 1
-            || constants
-                .iter()
-                .all(|(_, _, v)| v.last().unwrap() == &Z::ZERO)
-        {
-            return None;
-        }
-        let (c, space): (Vec<_>, Rows) = constants.into_iter().map(|(_, x, v)| (x, v)).unzip();
-        // A height gap and pigeonhole give a finite box for a primitive relation.
-        let boxes = ((height * self.degree) << (self.degree + 1)) + Z::from(1);
-        let bound = (1..c.len()).fold(Z::from(1), |a, _| a * &boxes);
-        let mut bits = 40;
-        loop {
-            if let Some(vals) = self.intervals(bits)
-                && let Some(logs) = c
-                    .iter()
-                    .map(|x| {
-                        let y = super::evaluate(x, &vals, bits)?;
-                        (y.excludes_zero() && !y.negative()).then(|| y.ln())
-                    })
-                    .collect::<Option<Vec<_>>>()
-            {
-                let v = candidate(&logs, &bound)?;
-                // A spurious approximation can have enormous exponents.
-                // Increase the work limit with precision; only accept exactly.
-                let limit = Z::from(bits);
-                if v.iter().all(|x| x.magnitude() <= limit.magnitude())
-                    && self.zero(&product(&c, &v).add(&F::constant(-1)))
-                {
-                    return Some(combine(&space, &v));
-                }
-            }
-            bits *= 2;
-        }
-    }
-}
-
-// With W the largest interval width, a_i = trunc(lo_i/W) differs from
-// 2^bits log(c_i)/W by at most 2. Thus a relation |m_i| <= B gives a
-// lattice vector (m, m.a) of squared length at most (r + 4r²) B².
-fn candidate(logs: &[Interval], bound: &Z) -> Option<Vec<Z>> {
-    let r = logs.len();
-    let width = logs
-        .iter()
-        .map(Interval::endpoints)
-        .map(|(l, h)| h - l)
-        .max()
-        .unwrap()
-        .max(1.into());
-    let mut basis = vec![];
-    for (i, x) in logs.iter().enumerate() {
-        let mut row = vec![Z::ZERO; r];
-        row[i] = 1.into();
-        row.push(x.endpoints().0 / &width);
-        basis.push(row);
-    }
-    let d = reduce(&mut basis);
-    // The last nonzero basis coefficient gives a projection at least as
-    // long as that Gram-Schmidt vector. This can rule out the entire box.
-    let limit = bound * bound * r * (4 * r + 1);
-    if d.windows(2).all(|p| p[1] > &p[0] * &limit) {
-        return None;
-    }
-    // Successive squared lengths drop by at most a factor of two. Hence
-    // the first row stays bounded whenever the box cannot be excluded.
-    // As the scale grows only true relations can stay bounded.
-    let mut first = basis.swap_remove(0);
-    first.pop();
-    Some(first)
-}
-
-fn dot(a: &[Z], b: &[Z]) -> Z {
-    a.iter().zip(b).map(|(x, y)| x * y).sum()
-}
-
-// Integer LLL. d[i] is the Gram determinant of the first i rows and
-// q[i] = d[i] b_i^*, so ||b_i^*||² = d[i+1]/d[i].
-fn reduce(basis: &mut [Vec<Z>]) -> Vec<Z> {
-    let mut d = vec![Z::from(1)];
-    let mut q: Rows = vec![];
-    while q.len() < basis.len() {
-        let i = q.len();
-        let (prefix, rest) = basis.split_at_mut(i);
-        let b = &mut rest[0];
-        for j in (0..i).rev() {
-            let a = dot(b, &q[j]);
-            let half = &d[j + 1] >> 1;
-            let k = if a < Z::ZERO { a - half } else { a + half } / &d[j + 1];
-            if k != Z::ZERO {
-                for (x, y) in b.iter_mut().zip(&prefix[j]) {
-                    *x -= &k * y;
-                }
-            }
-        }
-        let mut v = b.clone();
-        for j in 0..i {
-            let a = dot(b, &q[j]);
-            for (x, y) in v.iter_mut().zip(&q[j]) {
-                *x = (&*x * &d[j + 1] - &a * y) / &d[j];
-            }
-        }
-        let next = dot(b, &v);
-        // After rounding the adjacent projection to within 1/2, a swap
-        // reduces d[i] to less than 3/4 of its value; all other Gram
-        // determinants stay fixed. Their positive integer product descends.
-        if i > 0 && 2 * &next * &d[i - 1] < &d[i] * &d[i] {
-            basis.swap(i - 1, i);
-            q.pop();
-            d.pop();
-        } else {
-            q.push(v);
-            d.push(next);
-        }
-    }
-    d
 }
 
 fn combine(space: &Rows, coeffs: &[Z]) -> Vec<Z> {
@@ -353,7 +169,7 @@ mod tests {
 
     fn relations(input: &str) -> Rows {
         let (program, targets) = crate::tex::tuple(input).unwrap();
-        let (field, values) = Field::build(program).unwrap();
+        let (field, values) = Field::build(&program).unwrap();
         let logs: Vec<_> = targets.iter().map(|t| t.substitute(&values)).collect();
         kernel(field.rows(&logs), logs.len())
     }
